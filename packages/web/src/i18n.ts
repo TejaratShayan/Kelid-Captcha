@@ -70,7 +70,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       keys: 'Use the arrow keys to move from tile to tile, Enter or Space to choose and Backspace to undo the last choice.',
     },
     pair: {
-      text: 'Two of these shapes are exactly identical: the same shape facing the same way (the colours differ). Tap both, or drag from one to the other.',
+      text: 'Find the two shapes that are exactly alike: the same shape facing the same way; only their colour differs. A shape that is turned or flipped is not a match. Tap both, or drag from one to the other.',
       stage: 'Picture with shapes',
       keys: 'Use the arrow keys to move the marker, Enter or Space to choose and Backspace to undo the last choice.',
     },
@@ -126,7 +126,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       keys: 'با کلیدهای جهت‌دار از تکه‌ای به تکه‌ی دیگر بروید، با Enter یا فاصله انتخاب کنید و با Backspace انتخاب آخر را بردارید.',
     },
     pair: {
-      text: 'میان این شکل‌ها دو شکلِ کاملاً یکسان هست: هم‌شکل و رو به همان سو (رنگ‌ها فرق دارند). هر دو را لمس کنید، یا از یکی تا دیگری بکشید.',
+      text: 'دو شکلی را پیدا کنید که دقیقاً مثل هم‌اند: همان شکل و همان جهت، فقط رنگشان فرق دارد. شکلی که چرخیده یا برعکس است جفت حساب نمی‌شود. هر دو را لمس کنید، یا از یکی تا دیگری بکشید.',
       stage: 'تصویر شکل‌ها',
       keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید، با Enter یا فاصله انتخاب کنید و با Backspace انتخاب آخر را بردارید.',
     },

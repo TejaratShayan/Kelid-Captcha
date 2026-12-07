@@ -241,12 +241,12 @@ describe('swap', () => {
 });
 
 describe('pair', () => {
-  it('has ten shapes, twins far apart, and needs both twins (either order)', () => {
+  it('has nine shapes, twins far apart, and needs both twins (either order)', () => {
     for (let index = 0; index < 20; index += 1) {
       const { answer, count } = generatePair(new Rng());
       if (answer.kind !== 'pair') throw new Error('kind');
       expect(count).toBe(2);
-      expect(PAIR_OBJECTS).toBe(10);
+      expect(PAIR_OBJECTS).toBe(9);
       const [p, q] = answer.targets;
       expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(90);
       expect(isPuzzleAnswerCorrect(answer, sol([p, q]))).toBe(true);

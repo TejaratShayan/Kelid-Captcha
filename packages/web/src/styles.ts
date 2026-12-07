@@ -67,7 +67,12 @@ export const STYLES = `
   gap: 10px;
 }
 .title { margin: 0; font-size: 15px; font-weight: 600; }
-.text { margin: 0; color: var(--kelid-muted); }
+/* The instruction is the one thing the user must read first: a highlighted panel, full ink, bold. */
+.text {
+  margin: 0; padding: 12px 14px; border-radius: calc(var(--kelid-radius) - 4px);
+  border-inline-start: 4px solid var(--kelid-accent); background: color-mix(in srgb, var(--kelid-accent) 12%, var(--kelid-bg));
+  color: var(--kelid-fg); font-weight: 700; line-height: 1.7;
+}
 .note { margin: 0; padding: 8px 10px; border-radius: calc(var(--kelid-radius) - 4px); background: var(--kelid-warn-bg); color: var(--kelid-warn-fg); }
 .error { color: var(--kelid-error); margin: 0; }
 .status { margin: 0; color: var(--kelid-muted); }

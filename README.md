@@ -92,7 +92,7 @@ Odds of a **blind** answer per attempt (assuming nothing about the picture):
 | `rotate` | 192x192 | about 5.6% (a 20 degree window out of 360)                                                 |
 | `slider` | 360x200 | about 0.2% with a random drop; 1 in 3 or 4 once a solver finds the 3-4 holes and picks one |
 | `swap`   | 360x216 | 1 in 105 (two tiles out of 15, order free; the grid is public)                             |
-| `pair`   | 360x240 | 1 in 45 once the ten shapes are found; about 0.03% with random points                      |
+| `pair`   | 360x240 | 1 in 36 once the nine shapes are found; about 0.03% with random points                     |
 | `shadow` | 360x250 | 1 in 8 once the objects and the silhouette are found; about 0.03% with random points       |
 | `icons`  | 340x210 | about 0.5% once the icons are located (3 of 7 in order); millionths with random taps       |
 

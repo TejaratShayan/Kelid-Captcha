@@ -12,8 +12,8 @@ export const PAIR_WIDTH = 360;
 export const PAIR_HEIGHT = 240;
 /** Accepted distance between a tap and a twin's centre (the glyphs have a radius of 15-19). */
 export const PAIR_TOLERANCE = 18;
-/** Shapes in the picture: blind odds are 1 in C(10, 2) = 45. */
-export const PAIR_OBJECTS = 10;
+/** Shapes in the picture: blind odds are 1 in C(9, 2) = 36. */
+export const PAIR_OBJECTS = 9;
 
 interface Item {
   readonly kind: IconKind;
@@ -23,12 +23,13 @@ interface Item {
 }
 
 /** The smallest turn (radians) between two decoys' and the twins' orientation. */
-const MIN_TURN = (95 * Math.PI) / 180;
+const MIN_TURN = (120 * Math.PI) / 180;
 
 /**
- * Pair: ten shapes, two of which are identical (same glyph, same way up, same handedness; the
- * colours are random and never match). Three look-alikes share the twins' glyph but are turned by
- * at least 95 degrees or mirrored, so the user has to compare shape and direction, never colour.
+ * Pair: nine shapes, two of which are identical (same glyph, same way up, same handedness; the
+ * colours are random and never match). Two look-alikes share the twins' glyph but are turned by
+ * at least 120 degrees or mirrored (clearly different to a person, still a trap for a matcher that
+ * ignores pose), so the user has to compare shape and direction, never colour.
  * The remaining shapes are different glyphs in random poses. The answer is the two twin centres,
  * in either order.
  */
@@ -46,7 +47,7 @@ export function generatePair(rng: Rng): GeneratedPuzzle {
     { kind, angle, mirror, radius: base + rng.between(-1.2, 1.2) },
   ];
   // Look-alikes: the same glyph turned away from the twins' pose (and mirrored when it is handed).
-  const turns = rng.shuffle([1, -1, 1]);
+  const turns = rng.shuffle([1, -1]);
   for (const sign of turns) {
     const extra = rng.between(MIN_TURN, Math.PI);
     items.push({
