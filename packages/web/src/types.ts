@@ -1,0 +1,73 @@
+/**
+ * Wire types of the Kelid server (they mirror `KelidChallenge` and `KelidSolution` of the `kelid`
+ * package; this package has no dependency on it).
+ */
+export type KelidType = 'slider' | 'rotate' | 'icons' | 'swap' | 'pair' | 'shadow';
+export type KelidLevel = 'pow' | 'captcha';
+
+export interface PowChallenge {
+  readonly algorithm: 'SHA-256';
+  readonly salt: string;
+  readonly challenge: string;
+  readonly maxNumber: number;
+  readonly signature: string;
+}
+
+export interface KelidChallenge {
+  readonly id: string;
+  readonly level: KelidLevel;
+  readonly type?: KelidType;
+  readonly image?: string;
+  readonly piece?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly pieceWidth?: number;
+  readonly pieceHeight?: number;
+  readonly count?: number;
+  readonly columns?: number;
+  readonly rows?: number;
+  readonly pow?: PowChallenge;
+  readonly issuedAt: string;
+  readonly expiresAt: string;
+}
+
+export interface TraceSample {
+  readonly t: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The type-specific part of a solution, plus how it was made. */
+export interface PuzzleAnswer {
+  readonly type: KelidType;
+  readonly x?: number;
+  readonly y?: number;
+  readonly angle?: number;
+  readonly taps?: readonly { x: number; y: number }[];
+  readonly input: 'pointer' | 'keyboard';
+  readonly trace: readonly TraceSample[];
+}
+
+/** What the browser sends to your server. */
+export interface KelidSolution extends Partial<PuzzleAnswer> {
+  readonly id: string;
+  readonly powNumber: number;
+}
+
+/** A puzzle challenge as the UI needs it (type and picture present). */
+export interface PuzzleChallenge extends KelidChallenge {
+  readonly type: KelidType;
+  readonly image: string;
+  readonly width: number;
+  readonly height: number;
+  /** Local `Date.now()` after which the server no longer accepts this challenge. */
+  readonly deadline: number;
+}
+
+/** Client hints for the server's risk scoring (see `ClientSignals` in the `kelid` package). */
+export interface ClientSignals {
+  readonly deviceId: string;
+  readonly fillTimeMs: number;
+  readonly webdriver: boolean;
+  readonly jsOk: true;
+}

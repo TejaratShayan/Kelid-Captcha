@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kelid + Express</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-width: 420px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      label,
+      input,
+      button {
+        display: block;
+        width: 100%;
+        margin: 6px 0;
+        font: inherit;
+      }
+      input,
+      button {
+        padding: 8px;
+      }
+      kelid-captcha {
+        margin: 12px 0;
+      }
+      pre {
+        background: #f4f5f7;
+        padding: 8px;
+        overflow: auto;
+      }
+    </style>
+    <script type="module" src="/kelid.js"></script>
+  </head>
+  <body>
+    <h1>Sign in</h1>
+    <p>
+      User <code>alice</code>, password <code>correct horse</code>. A wrong password a few times
+      asks for a puzzle.
+    </p>
+    <form id="form">
+      <label>User <input name="user" value="alice" autocomplete="username" /></label>
+      <label
+        >Password <input name="password" type="password" autocomplete="current-password"
+      /></label>
+      <!-- manual: loads only when the server asks for a challenge. -->
+      <kelid-captcha
+        id="captcha"
+        endpoint="/kelid/challenge"
+        action="login"
+        manual
+        hidden
+      ></kelid-captcha>
+      <button type="submit">Sign in</button>
+    </form>
+    <button id="sms" type="button">Send an SMS (always needs a puzzle)</button>
+    <pre id="log"></pre>
+
+    <script type="module">
+      const form = document.getElementById('form');
+      const captcha = document.getElementById('captcha');
+      const log = document.getElementById('log');
+      let pending = null; // the request to repeat once the puzzle is solved
+
+      async function call(path, body) {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...body, kelidSignals: captcha.signals, kelid: captcha.solution }),
+        });
+        const json = await response.json().catch(() => ({}));
+        log.textContent = `${path} -> ${response.status}\n${JSON.stringify(json, null, 2)}`;
+        if (response.status === 403 && json.error === 'challenge_required') {
+          pending = () => call(path, body);
+          captcha.hidden = false;
+          // reason: 'invalid' (wrong answer) or 'expired' (never judged) selects the note.
+          if (json.reason) await captcha.reset(json.reason);
+          else await captcha.load();
+        }
+        return json;
+      }
+
+      captcha.addEventListener('kelid-solved', () => pending?.());
+      captcha.addEventListener(
+        'kelid-error',
+        (event) => (log.textContent = `kelid-error: ${event.detail.code}`),
+      );
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        call('/login', data);
+      });
+      document.getElementById('sms').addEventListener('click', () => call('/send-sms', {}));
+    </script>
+  </body>
+</html>

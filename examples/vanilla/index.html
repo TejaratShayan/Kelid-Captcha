@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kelid, plain HTML</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-width: 420px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      /* Theme it from outside with custom properties. */
+      kelid-captcha {
+        --kelid-accent: #0a7d5a;
+        --kelid-radius: 10px;
+        margin: 12px 0;
+      }
+      button {
+        padding: 8px 14px;
+        font: inherit;
+      }
+      pre {
+        background: #f4f5f7;
+        padding: 8px;
+        overflow: auto;
+      }
+    </style>
+    <!-- One file, no build step: the single-file bundle of @kelid/web. -->
+    <script type="module" src="/kelid.min.js"></script>
+  </head>
+  <body>
+    <h1>Contact form</h1>
+    <kelid-captcha
+      id="captcha"
+      endpoint="/kelid/challenge"
+      action="contact"
+      theme="auto"
+    ></kelid-captcha>
+    <button id="send" disabled>Send</button>
+    <button id="lang" type="button">فارسی / English</button>
+    <pre id="log"></pre>
+
+    <script type="module">
+      const captcha = document.getElementById('captcha');
+      const send = document.getElementById('send');
+      const log = document.getElementById('log');
+
+      captcha.addEventListener('kelid-solved', () => (send.disabled = false));
+      captcha.addEventListener('kelid-expired', () => (send.disabled = true));
+      captcha.addEventListener(
+        'kelid-error',
+        (event) => (log.textContent = `error: ${event.detail.code}`),
+      );
+
+      send.addEventListener('click', async () => {
+        const response = await fetch('/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kelid: captcha.solution, deviceId: captcha.signals.deviceId }),
+        });
+        const result = await response.json();
+        log.textContent = JSON.stringify(result);
+        send.disabled = true;
+        // The solution is single use: ask for a fresh puzzle, with the matching note on failure.
+        await captcha.reset(result.ok ? undefined : result.reason);
+      });
+
+      document.getElementById('lang').addEventListener('click', () => {
+        captcha.setAttribute('locale', captcha.getAttribute('locale') === 'fa' ? 'en' : 'fa');
+      });
+    </script>
+  </body>
+</html>

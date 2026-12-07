@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+packages/kelid/src/puzzle/prompt-glyphs.ts
+package-lock.json
+licenses

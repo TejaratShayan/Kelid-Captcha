@@ -1,0 +1,15 @@
+{
+  "name": "kelid-example-express",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Kelid with Express: adaptive login and a costly SMS action.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@kelid/web": "*",
+    "express": "^5.0.0",
+    "kelid": "*"
+  }
+}

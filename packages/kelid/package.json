@@ -1,0 +1,49 @@
+{
+  "name": "kelid",
+  "version": "0.1.0",
+  "description": "Self-hosted puzzle captcha for Node.js: raster puzzles, proof of work and a motion check, with no runtime dependencies.",
+  "keywords": [
+    "captcha",
+    "puzzle",
+    "self-hosted",
+    "bot",
+    "security",
+    "proof-of-work",
+    "kelid"
+  ],
+  "author": "Sajjad Servatjoo <theservat.mail@gmail.com>",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./stores": {
+      "types": "./dist/stores/index.d.ts",
+      "import": "./dist/stores/index.js"
+    },
+    "./http": {
+      "types": "./dist/http/index.d.ts",
+      "import": "./dist/http/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "licenses"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  }
+}

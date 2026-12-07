@@ -1,0 +1,171 @@
+export type Locale = 'fa' | 'en';
+
+export interface Messages {
+  title: string;
+  loading: string;
+  solving: string;
+  confirm: string;
+  refresh: string;
+  retry: string;
+  verified: string;
+  wrong: string;
+  expired: string;
+  help: string;
+  imageAlt: string;
+  error: string;
+  tooMany: string;
+  slider: { text: string; handle: string; role: string; position: string; keys: string };
+  rotate: { text: string; handle: string; left: string; right: string };
+  icons: { text: string; stage: string; progress: string; undo: string; keys: string };
+  link: { progress: string; first: string; second: string; reset: string };
+  swap: { text: string; stage: string; keys: string };
+  pair: { text: string; stage: string; keys: string };
+  shadow: { text: string; stage: string; keys: string };
+}
+
+export const MESSAGES: Record<Locale, Messages> = {
+  en: {
+    title: 'Security check',
+    loading: 'Loading a new puzzle…',
+    solving: 'Checking…',
+    confirm: 'Confirm',
+    refresh: 'Another puzzle',
+    retry: 'Try again',
+    verified: 'Verified',
+    wrong: 'That was not right; a new puzzle has been loaded.',
+    expired: 'This puzzle timed out; a fresh one has been loaded for you.',
+    help: 'If the puzzle is hard for you, tap "Another puzzle".',
+    imageAlt: 'Security check puzzle picture',
+    error: 'The security check could not be loaded.',
+    tooMany: 'Too many requests. Try again in {seconds} s.',
+    slider: {
+      text: 'Drag the piece onto the matching spot in the picture. Several holes look alike; only one fits exactly.',
+      handle: 'Puzzle piece',
+      role: 'draggable piece',
+      position: 'position {x}, {y}',
+      keys: 'Move the piece in any direction with the arrow keys (Shift for bigger steps) and press Enter to confirm.',
+    },
+    rotate: {
+      text: 'Turn the picture upright: sky on top, ground below. Drag it or use the buttons.',
+      handle: 'Picture rotation',
+      left: 'Turn left',
+      right: 'Turn right',
+    },
+    icons: {
+      text: 'Tap the shapes in the order shown in the strip at the top of the picture.',
+      stage: 'Picture with shapes',
+      progress: '{done} of {count} shapes chosen',
+      undo: 'Undo last',
+      keys: 'Use the arrow keys to move the marker and Enter or Space to tap.',
+    },
+    link: {
+      progress: '{done} of {count} points chosen',
+      first: 'choose the first point',
+      second: 'now choose the second point',
+      reset: 'Start again',
+    },
+    swap: {
+      text: 'In this picture two tiles have traded places. Tap both of them, or drag one onto the other.',
+      stage: 'Picture cut into tiles',
+      keys: 'Use the arrow keys to move from tile to tile, Enter or Space to choose and Backspace to undo the last choice.',
+    },
+    pair: {
+      text: 'Two of these shapes are exactly identical: the same shape facing the same way (the colours differ). Tap both, or drag from one to the other.',
+      stage: 'Picture with shapes',
+      keys: 'Use the arrow keys to move the marker, Enter or Space to choose and Backspace to undo the last choice.',
+    },
+    shadow: {
+      text: 'Drag the object that fits the dark silhouette onto it, or tap the object first and then the silhouette.',
+      stage: 'Picture with a silhouette and objects',
+      keys: 'Use the arrow keys to move the marker; press Enter or Space on the object, then on the silhouette. Backspace undoes the last choice.',
+    },
+  },
+  fa: {
+    title: 'تأیید امنیتی',
+    loading: 'در حال دریافت پازل تازه…',
+    solving: 'در حال بررسی…',
+    confirm: 'تأیید',
+    refresh: 'پازل دیگر',
+    retry: 'تلاش دوباره',
+    verified: 'تأیید شد',
+    wrong: 'پاسخ درست نبود؛ پازل تازه‌ای آمده است.',
+    expired: 'زمان این پازل تمام شد؛ یک پازل تازه برایتان آمد.',
+    help: 'اگر حل پازل برایتان دشوار است، «پازل دیگر» را بزنید.',
+    imageAlt: 'تصویر پازل تأیید امنیتی',
+    error: 'بارگذاری تأیید امنیتی ممکن نشد.',
+    tooMany: 'درخواست‌ها زیاد است. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+    slider: {
+      text: 'قطعه را بکشید و روی همان جای خالیِ هم‌شکلِ آن در تصویر رها کنید. چند جای خالی شبیه هم هست و فقط یکی درست است.',
+      handle: 'قطعه‌ی پازل',
+      role: 'قطعه‌ی قابل کشیدن',
+      position: 'موقعیت {x} و {y}',
+      keys: 'با کلیدهای جهت‌دار قطعه را به هر سو ببرید (با Shift گام بزرگ‌تر) و با Enter تأیید کنید.',
+    },
+    rotate: {
+      text: 'تصویر را بچرخانید تا راست بایستد: آسمان بالا و زمین پایین. می‌توانید آن را بکشید یا از دکمه‌ها استفاده کنید.',
+      handle: 'چرخش تصویر',
+      left: 'چرخش به چپ',
+      right: 'چرخش به راست',
+    },
+    icons: {
+      text: 'شکل‌ها را به همان ترتیبی که در نوار بالای تصویر آمده است لمس کنید.',
+      stage: 'تصویر شکل‌ها',
+      progress: '{done} از {count} شکل انتخاب شد',
+      undo: 'برگرداندن آخری',
+      keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید و با Enter یا فاصله لمس کنید.',
+    },
+    link: {
+      progress: '{done} از {count} نقطه انتخاب شد',
+      first: 'نقطه‌ی اول را انتخاب کنید',
+      second: 'حالا نقطه‌ی دوم را انتخاب کنید',
+      reset: 'شروع دوباره',
+    },
+    swap: {
+      text: 'در این تصویر جای دو تکه با هم عوض شده است. هر دو تکه را لمس کنید، یا یکی را روی دیگری بکشید.',
+      stage: 'تصویر تکه‌تکه',
+      keys: 'با کلیدهای جهت‌دار از تکه‌ای به تکه‌ی دیگر بروید، با Enter یا فاصله انتخاب کنید و با Backspace انتخاب آخر را بردارید.',
+    },
+    pair: {
+      text: 'میان این شکل‌ها دو شکلِ کاملاً یکسان هست: هم‌شکل و رو به همان سو (رنگ‌ها فرق دارند). هر دو را لمس کنید، یا از یکی تا دیگری بکشید.',
+      stage: 'تصویر شکل‌ها',
+      keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید، با Enter یا فاصله انتخاب کنید و با Backspace انتخاب آخر را بردارید.',
+    },
+    shadow: {
+      text: 'شیئی را که با سایه‌ی تیره جور است روی همان سایه بکشید؛ یا اول شیء و سپس سایه را لمس کنید.',
+      stage: 'تصویر سایه و شیءها',
+      keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید؛ نخست روی شیء و بعد روی سایه Enter یا فاصله بزنید. Backspace انتخاب آخر را برمی‌دارد.',
+    },
+  },
+};
+
+export type MessageOverrides = {
+  [K in keyof Messages]?: Messages[K] extends string ? string : Partial<Messages[K]>;
+};
+
+/** Merges overrides into the built-in texts of a locale (shallow per group). */
+export function resolveMessages(locale: Locale, overrides: MessageOverrides = {}): Messages {
+  const base = MESSAGES[locale];
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    const original = (base as unknown as Record<string, unknown>)[key];
+    out[key] =
+      typeof original === 'object' && original !== null && typeof value === 'object'
+        ? { ...original, ...value }
+        : value;
+  }
+  return out as unknown as Messages;
+}
+
+/** `{name}` placeholders. */
+export function format(text: string, values: Record<string, string | number> = {}): string {
+  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? `{${name}}`));
+}
+
+/** The locale to use: an explicit one, else the page language, else English. */
+export function detectLocale(
+  explicit: string | null | undefined,
+  lang: string | undefined,
+): Locale {
+  const wanted = (explicit ?? lang ?? '').toLowerCase();
+  return wanted.startsWith('fa') ? 'fa' : 'en';
+}

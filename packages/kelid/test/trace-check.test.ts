@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import { humanDrag, humanTaps, linearScript } from './trace-fixtures.js';
+import { checkTrace } from '../src/puzzle/trace-check.js';
+
+/** The piece rests at (6, 206) and is dropped at (x, y); a hand holds it near its middle. */
+const PIECE = { size: 70, startX: 6, startY: 206 };
+const slider = (trace: ReturnType<typeof humanDrag> | undefined, x = 180, y = 60) =>
+  checkTrace({ type: 'slider', input: 'pointer', trace, x, y, piece: PIECE });
+/** A 2D drag from the tray to the middle of the piece at its answer position. */
+const drag = (options: { seed?: number; durationMs?: number } = {}) =>
+  humanDrag(30, 215, { fromY: 230, toY: 95, ...options });
+
+describe('behaviour check of the interaction trace', () => {
+  it('accepts a human-like drag (several speeds, jitter, irregular timing)', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      expect(slider(drag({ seed, durationMs: 600 + seed * 150 }))).toBeNull();
+    }
+  });
+
+  it('accepts a human-like circular motion for the rotate puzzle', () => {
+    const arc = humanDrag(0, 100, { seed: 9, durationMs: 1100 }).map((sample) => ({
+      ...sample,
+      x: 100 + 60 * Math.cos(sample.x / 50),
+      y: 100 + 60 * Math.sin(sample.x / 50),
+    }));
+    expect(checkTrace({ type: 'rotate', input: 'pointer', trace: arc })).toBeNull();
+  });
+
+  it('rejects an absent trace', () => {
+    expect(slider(undefined)).toBe('no-trace');
+  });
+
+  it('rejects too few samples and zero duration', () => {
+    expect(
+      slider([
+        { t: 0, x: 8, y: 80 },
+        { t: 5, x: 188, y: 80 },
+      ]),
+    ).toBe('too-few-samples');
+    const instant = Array.from({ length: 12 }, (_, i) => ({ t: 0, x: i * 10, y: 80 + i }));
+    expect(slider(instant)).toBe('too-fast');
+  });
+
+  it('rejects a constant-velocity script even with a little y noise', () => {
+    const noisy = linearScript(30, 215).map((sample, i) => ({
+      ...sample,
+      y: 230 - i * 6.75 + (i % 3),
+    }));
+    expect(slider(noisy)).toBe('constant-speed');
+  });
+
+  it('rejects perfectly regular sampling and a ruler-straight line', () => {
+    const eased = drag({ seed: 2 });
+    const metronome = eased.map((sample, index) => ({ ...sample, t: index * 16 }));
+    expect(slider(metronome)).toBe('metronome');
+    const first = eased[0] as { x: number; y: number };
+    const last = eased[eased.length - 1] as { x: number; y: number };
+    const ruler = eased.map((sample) => {
+      const progress = (sample.x - first.x) / (last.x - first.x);
+      return { ...sample, y: first.y + (last.y - first.y) * progress };
+    });
+    expect(slider(ruler)).toBe('ruler-line');
+  });
+
+  it('rejects impossible speed and teleporting', () => {
+    const fast = drag({ seed: 3 });
+    fast[5] = { ...(fast[5] as { t: number; y: number }), x: 4000 };
+    expect(slider(fast)).toBe('impossible-speed');
+    const jump = drag({ seed: 3 }).map((sample, i) =>
+      i === 6 ? { ...sample, t: (drag({ seed: 3 })[5] as { t: number }).t, x: 3000 } : sample,
+    );
+    expect(['teleport', 'impossible-speed']).toContain(slider(jump));
+  });
+
+  it('rejects time running backwards and a path that never reaches the answer', () => {
+    const backwards = drag({ seed: 4 });
+    backwards[10] = { ...(backwards[10] as { x: number; y: number }), t: 1 };
+    expect(slider(backwards)).toBe('time-goes-backwards');
+    expect(slider(humanDrag(8, 40, { seed: 4, fromY: 230, toY: 200 }), 250)).toBe(
+      'path-does-not-reach-answer',
+    );
+    // Reaches the right x but ends far above the piece's box (a different y).
+    expect(slider(humanDrag(30, 215, { seed: 4, fromY: 230, toY: 20 }))).toBe(
+      'path-does-not-reach-answer',
+    );
+  });
+
+  describe('icons', () => {
+    const points = [
+      { x: 60, y: 90 },
+      { x: 200, y: 120 },
+      { x: 130, y: 170 },
+    ];
+    it('accepts taps with human gaps that match the answer', () => {
+      expect(
+        checkTrace({ type: 'icons', input: 'pointer', trace: humanTaps(points), taps: points }),
+      ).toBeNull();
+    });
+    it('rejects instant, metronome and mismatching taps', () => {
+      const instant = points.map((p) => ({ t: 0, ...p }));
+      expect(checkTrace({ type: 'icons', input: 'pointer', trace: instant, taps: points })).toBe(
+        'taps-too-fast',
+      );
+      const metronome = points.map((p, i) => ({ t: 1000 + i * 500, ...p }));
+      expect(checkTrace({ type: 'icons', input: 'pointer', trace: metronome, taps: points })).toBe(
+        'metronome',
+      );
+      expect(
+        checkTrace({
+          type: 'icons',
+          input: 'pointer',
+          trace: humanTaps(points),
+          taps: points.slice().reverse(),
+        }),
+      ).toBe('taps-and-trace-differ');
+    });
+  });
+
+  describe('link puzzles (swap, pair, shadow)', () => {
+    const from = { x: 62, y: 72 };
+    const to = { x: 278, y: 178 };
+    const dragged = (seed = 5) => {
+      const trace = humanDrag(from.x, to.x, { seed, fromY: from.y, toY: to.y, durationMs: 1000 });
+      const first = trace[0] as { x: number; y: number };
+      const last = trace[trace.length - 1] as { x: number; y: number };
+      return { trace, taps: [first, last] };
+    };
+    const link = (type: 'swap' | 'pair' | 'shadow', input: ReturnType<typeof dragged>) =>
+      checkTrace({ type, input: 'pointer', trace: input.trace, taps: input.taps });
+
+    it('accepts a human drag from the first point to the second', () => {
+      for (const type of ['swap', 'pair', 'shadow'] as const) {
+        for (const seed of [1, 2, 3]) expect(link(type, dragged(seed))).toBeNull();
+      }
+    });
+
+    it('accepts two separate taps a moment apart and rejects instant ones', () => {
+      const trace = [
+        { t: 0, ...from },
+        { t: 900, ...to },
+      ];
+      expect(checkTrace({ type: 'pair', input: 'pointer', trace, taps: [from, to] })).toBeNull();
+      const instant = [
+        { t: 0, ...from },
+        { t: 40, ...to },
+      ];
+      expect(checkTrace({ type: 'pair', input: 'pointer', trace: instant, taps: [from, to] })).toBe(
+        'taps-too-fast',
+      );
+      expect(checkTrace({ type: 'pair', input: 'pointer', trace, taps: [to, from] })).toBe(
+        'taps-and-trace-differ',
+      );
+    });
+
+    it('rejects scripted drags and traces that do not lead to the claimed points', () => {
+      const good = dragged();
+      expect(link('swap', { ...good, trace: undefined as never })).toBe('no-trace');
+      const script = linearScript(from.x, to.x).map((sample, i) => ({
+        ...sample,
+        y: from.y + i * 5 + (i % 3),
+      }));
+      const scripted = {
+        trace: script,
+        taps: [script[0], script[script.length - 1]] as { x: number; y: number }[],
+      };
+      expect(link('shadow', scripted)).toBe('constant-speed');
+      // Starts somewhere else than the first point / ends somewhere else than the second.
+      expect(link('shadow', { ...good, taps: [{ x: 300, y: 20 }, good.taps[1] as never] })).toBe(
+        'path-does-not-reach-answer',
+      );
+      expect(link('shadow', { ...good, taps: [good.taps[0] as never, { x: 10, y: 10 }] })).toBe(
+        'path-does-not-reach-answer',
+      );
+      // Only one point sent.
+      expect(link('swap', { ...good, taps: [good.taps[0] as never] })).toBe(
+        'taps-and-trace-differ',
+      );
+      // Too few samples for a drag but not a two-tap trace.
+      expect(link('swap', { trace: good.trace.slice(0, 4), taps: good.taps })).toBe(
+        'too-few-samples',
+      );
+    });
+
+    it('accepts key presses that end at the second point', () => {
+      const keys = [20, 60, 100, 140, 180].map((x, i) => ({ t: 200 + i * 130, x, y: 50 + i * 20 }));
+      const second = keys[4] as { x: number; y: number };
+      const base = { type: 'swap', input: 'keyboard', trace: keys } as const;
+      expect(checkTrace({ ...base, taps: [keys[1] as never, second] })).toBeNull();
+      expect(checkTrace({ ...base, taps: [keys[1] as never, { x: 0, y: 0 }] })).toBe(
+        'path-does-not-reach-answer',
+      );
+      const burst = keys.map((p) => ({ ...p, t: 5 }));
+      expect(checkTrace({ ...base, trace: burst, taps: [keys[1] as never, second] })).toBe(
+        'too-fast',
+      );
+    });
+  });
+
+  describe('keyboard', () => {
+    it('accepts a few spaced key presses ending at the answer and rejects an instant burst', () => {
+      const presses = [20, 60, 100, 140, 180].map((x, i) => ({
+        t: 200 + i * 130,
+        x,
+        y: 200 - i * 35,
+      }));
+      const keys = { type: 'slider', input: 'keyboard', x: 180, y: 60 } as const;
+      expect(checkTrace({ ...keys, trace: presses })).toBeNull();
+      const burst = presses.map((p) => ({ ...p, t: 5 }));
+      expect(checkTrace({ ...keys, trace: burst })).toBe('too-fast');
+      expect(checkTrace({ ...keys, trace: presses, x: 120 })).toBe('path-does-not-reach-answer');
+      expect(checkTrace({ ...keys, trace: presses, y: 100 })).toBe('path-does-not-reach-answer');
+    });
+  });
+});

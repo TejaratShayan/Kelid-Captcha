@@ -1,0 +1,128 @@
+import type { Gate } from '../gate.js';
+import { KelidGateError } from '../gate.js';
+import type { Kelid } from '../kelid.js';
+import {
+  KelidError,
+  KELID_LEVELS,
+  KELID_TYPES,
+  type KelidLevel,
+  type KelidType,
+} from '../types.js';
+
+/** A framework-free response. */
+export interface HandlerResponse {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: unknown;
+}
+
+export interface RequestInfo {
+  /** The client address; use `clientIp(req, { trustProxy })`. */
+  readonly ip: string;
+}
+
+export interface ChallengeHandlerOptions {
+  /**
+   * The actions a browser may request a challenge for. Anything else is refused (400). Default:
+   * any non-empty string of at most 128 characters.
+   */
+  readonly actions?: readonly string[];
+}
+
+const NO_STORE = { 'Cache-Control': 'no-store' } as const;
+
+/**
+ * `POST /kelid/challenge` without a framework: validates the body (`{ action, level?, avoid?,
+ * deviceId? }`) and returns the response to send. With a `Gate` the request is rate limited per
+ * IP, network prefix and device; with a bare `Kelid` it is not (rate limit it yourself).
+ */
+export async function handleChallengeRequest(
+  source: Kelid | Gate,
+  body: unknown,
+  request: RequestInfo,
+  options: ChallengeHandlerOptions = {},
+): Promise<HandlerResponse> {
+  const bad = (message: string): HandlerResponse => ({
+    status: 400,
+    headers: NO_STORE,
+    body: { error: 'bad_request', message },
+  });
+  if (typeof body !== 'object' || body === null || Array.isArray(body))
+    return bad('JSON object expected');
+  const input = body as Record<string, unknown>;
+  const action = input.action;
+  if (typeof action !== 'string' || action === '' || action.length > 128)
+    return bad('action is required');
+  if (options.actions !== undefined && !options.actions.includes(action))
+    return bad('unknown action');
+  if (input.avoid !== undefined && !KELID_TYPES.includes(input.avoid as KelidType))
+    return bad('invalid avoid');
+  if (input.level !== undefined && !KELID_LEVELS.includes(input.level as KelidLevel))
+    return bad('invalid level');
+  const deviceId = input.deviceId;
+  if (deviceId !== undefined && (typeof deviceId !== 'string' || deviceId.length > 128)) {
+    return bad('invalid deviceId');
+  }
+  const avoid = input.avoid as KelidType | undefined;
+  const level = input.level as KelidLevel | undefined;
+
+  try {
+    const challenge = isGate(source)
+      ? await source.challenge({ action, ip: request.ip, deviceId, avoid, level })
+      : await source.challenge({
+          action,
+          bindTo: deviceId !== undefined ? `dev:${deviceId}` : `ip:${request.ip}`,
+          ...(avoid !== undefined && { avoid }),
+          ...(level !== undefined && { level }),
+        });
+    return { status: 200, headers: NO_STORE, body: challenge };
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+/** Maps a gate or generator error to a response; anything else is a plain 500 without details. */
+export function errorResponse(error: unknown): HandlerResponse {
+  if (error instanceof KelidGateError) {
+    return { status: error.status, headers: { ...NO_STORE, ...error.headers }, body: error.body };
+  }
+  if (error instanceof KelidError && error.code === 'busy') {
+    return {
+      status: 429,
+      headers: { ...NO_STORE, 'Retry-After': String(error.retryAfterSeconds ?? 2) },
+      body: { error: 'rate_limited', retryAfterSeconds: error.retryAfterSeconds ?? 2 },
+    };
+  }
+  return { status: 500, headers: NO_STORE, body: { error: 'internal' } };
+}
+
+function isGate(source: Kelid | Gate): source is Gate {
+  return 'enforce' in source;
+}
+
+/** Minimal shape of the request objects the helpers read (Express, Fastify, Node http). */
+export interface RequestLike {
+  readonly ip?: string | undefined;
+  readonly socket?: { readonly remoteAddress?: string | undefined } | undefined;
+  readonly headers: Readonly<Record<string, string | string[] | undefined>>;
+}
+
+/**
+ * The client address. `X-Forwarded-For` is ignored unless `trustProxy` is true (set it only when
+ * your proxy overwrites the header; otherwise a client can pick its own address and defeat every
+ * per-address limit). With `trustProxy` the right-most entry is used (the one your proxy added).
+ */
+export function clientIp(request: RequestLike, options: { trustProxy?: boolean } = {}): string {
+  if (options.trustProxy === true) {
+    const forwarded = request.headers['x-forwarded-for'];
+    const value = Array.isArray(forwarded) ? forwarded.join(',') : forwarded;
+    const last = value?.split(',').at(-1)?.trim();
+    if (last !== undefined && last !== '') return last;
+  }
+  return request.ip ?? request.socket?.remoteAddress ?? 'unknown';
+}
+
+export function userAgentOf(request: RequestLike): string | undefined {
+  const value = request.headers['user-agent'];
+  return Array.isArray(value) ? value[0] : value;
+}

@@ -1,0 +1,40 @@
+{
+  "name": "kelid-monorepo",
+  "private": true,
+  "description": "Kelid: a self-hosted puzzle captcha for Node.js and a framework-agnostic web component.",
+  "author": "Sajjad Servatjoo <theservat.mail@gmail.com>",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w kelid && npm run build -w @kelid/web",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p packages/kelid --noEmit && tsc -p packages/web --noEmit",
+    "bench": "node packages/kelid/scripts/bench.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "express": "^5.3.0",
+    "happy-dom": "^21.0.4",
+    "ioredis": "^5.11.1",
+    "ioredis-mock": "^9.0.0",
+    "opentype.js": "^2.0.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vazirmatn": "^33.0.3",
+    "vitest": "^5.1.2"
+  }
+}
