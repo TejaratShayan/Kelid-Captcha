@@ -149,7 +149,7 @@ describe('rotate', () => {
     for (let index = 0; index < 30; index += 1) {
       const { answer } = generateRotate(new Rng());
       if (answer.kind !== 'rotate') throw new Error('kind');
-      expect(angleDistance(answer.shownAngle, 0)).toBeGreaterThanOrEqual(35);
+      expect(angleDistance(answer.shownAngle, 0)).toBeGreaterThanOrEqual(42);
       const upright = 360 - answer.shownAngle;
       const check = (angle: number) =>
         isPuzzleAnswerCorrect(answer, { id: 'x'.repeat(8), powNumber: 0, angle });

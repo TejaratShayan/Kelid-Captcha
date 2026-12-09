@@ -2,6 +2,8 @@
 
 **A self-hosted puzzle captcha for Node.js, with a framework-agnostic web component.**
 
+![Kelid widget showcase — Light theme slider, Dark theme rotate, and Persian RTL icons](docs/images/showcase.png)
+
 Kelid (Persian `کلید`, "key") draws its puzzles itself, checks them on your server, and sends no data
 to any third party. It is four layers of defence in one small package: a **puzzle**, a
 **proof of work**, a **motion check** and, optionally, **rate limiting** and **adaptive risk
@@ -32,7 +34,21 @@ examples/vanilla   node:http server + plain HTML
 
 ## Contents
 
-[Layers of defence](#layers-of-defence) · [Security model and limits](#security-model-and-limitations) · [Install](#install) · [Quick start: server](#quick-start-server) · [Quick start: browser](#quick-start-browser) · [Verifying in your own route](#verifying-in-your-own-route) · [Wiring all layers](#wiring-all-layers-together) · [Express and Fastify](#express-and-fastify) · [Stores](#store-adapters) · [Configuration](#configuration) · [Rate limiting](#rate-limiting) · [Risk scoring](#risk-scoring) · [Clearance](#clearance-and-the-costly-action-budget) · [Theming](#theming) · [i18n](#internationalisation) · [Accessibility](#accessibility) · [Browser support](#browser-support) · [Performance](#performance) · [FAQ](#faq) · [License](#license)
+[Puzzles](#puzzles) · [Layers of defence](#layers-of-defence) · [Security model and limits](#security-model-and-limitations) · [Install](#install) · [Quick start: server](#quick-start-server) · [Quick start: browser](#quick-start-browser) · [Verifying in your own route](#verifying-in-your-own-route) · [Wiring all layers](#wiring-all-layers-together) · [Express and Fastify](#express-and-fastify) · [Stores](#store-adapters) · [Configuration](#configuration) · [Rate limiting](#rate-limiting) · [Risk scoring](#risk-scoring) · [Clearance](#clearance-and-the-costly-action-budget) · [Theming](#theming) · [i18n](#internationalisation) · [Accessibility](#accessibility) · [Browser support](#browser-support) · [Performance](#performance) · [FAQ](#faq) · [License](#license)
+
+## Puzzles
+
+All six puzzle types are drawn as raster PNGs directly on your server with no external dependencies, rendered inside `<kelid-captcha>` in light, dark, and RTL modes:
+
+|                    `slider` (Light)                     |                         `rotate` (Dark)                          |                          `icons` (Persian RTL)                          |
+| :-----------------------------------------------------: | :--------------------------------------------------------------: | :---------------------------------------------------------------------: |
+| ![Slider puzzle animation](docs/images/demo-slider.gif) |     ![Rotate puzzle animation](docs/images/demo-rotate.gif)      | ![Icons puzzle animation in Persian RTL](docs/images/demo-icons-fa.gif) |
+| Drag the piece from the tray onto the one matching hole | Turn the circular scene upright by dragging or using the buttons |        Tap the shapes in the exact order shown in the top strip         |
+
+|                   `swap` (Light)                    |                    `pair` (Dark)                    |                    `shadow` (Light)                     |
+| :-------------------------------------------------: | :-------------------------------------------------: | :-----------------------------------------------------: |
+| ![Swap puzzle animation](docs/images/demo-swap.gif) | ![Pair puzzle animation](docs/images/demo-pair.gif) | ![Shadow puzzle animation](docs/images/demo-shadow.gif) |
+|    Tap or drag the two tiles that traded places     |   Find the two identical shapes in the same pose    |    Drag the matching object onto the dark silhouette    |
 
 ## Layers of defence
 

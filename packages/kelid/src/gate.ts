@@ -226,6 +226,13 @@ export function createGate(options: GateOptions): Gate {
         throw new KelidGateError('unavailable', { retryAfterSeconds: 5 });
       }
       if (!verdict.ok) {
+        // A judged failure (wrong answer, bad PoW or trace) feeds the risk engine to bound guessers;
+        // `expired` was never judged so it does not penalise the caller.
+        if (verdict.reason === 'invalid') {
+          await risk.recordOutcome(request.action, request.keys, 'failure', {
+            signals: request.signals,
+          });
+        }
         throw new KelidGateError('challenge_required', {
           level,
           action: request.action,

@@ -169,15 +169,17 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
   }
   const count = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
   const source = `const search=${searchPow.toString()};self.onmessage=(e)=>{const d=e.data;self.postMessage({number:search(d.challenge,d.from,d.to)})};`;
-  let url: string;
+  let url: string | undefined;
   const workers: Worker[] = [];
   try {
     url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     for (let i = 0; i < count; i += 1) workers.push(new Worker(url));
   } catch {
     for (const worker of workers) worker.terminate();
+    if (url !== undefined) URL.revokeObjectURL(url);
     return solveSliced(challenge, signal);
   }
+  const workerUrl = url;
   return new Promise<number>((resolve, reject) => {
     let pending = count;
     let settled = false;
@@ -187,7 +189,7 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       for (const worker of workers) worker.terminate();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(workerUrl);
       settle();
     };
     const onAbort = (): void => finish(() => reject(abortReason(signal)));
@@ -207,7 +209,10 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
         }
       };
       worker.onerror = () =>
-        finish(() => reject(new PowFailedError('Proof of work worker failed')));
+        finish(() => {
+          // Strict CSP can block blob: workers asynchronously via error event: fall back to slices.
+          solveSliced(challenge, signal).then(resolve, reject);
+        });
       worker.postMessage({ challenge, from: index * size, to: (index + 1) * size - 1 });
     });
   });

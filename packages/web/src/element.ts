@@ -221,6 +221,7 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#puzzleBox.replaceChildren();
     this.#challenge = undefined;
     this.#answer = undefined;
+    this.#setSolution(undefined);
     this.#state = 'idle';
   }
 
@@ -231,9 +232,11 @@ export class KelidCaptchaElement extends HTMLElement {
       if (this.isConnected && this.#state !== 'idle') void this.#load({});
     } else if (name === 'field') {
       this.#syncField();
-    } else {
+    } else if (name === 'locale') {
       this.#render();
       this.#remountView();
+    } else {
+      this.#render();
     }
   }
 
@@ -366,7 +369,7 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#timer = undefined;
     if (this.#state === 'loading' || this.#state === 'solving') return;
     const wasSolved = this.#state === 'solved';
-    this.#solution = undefined;
+    this.#setSolution(undefined);
     if (wasSolved || this.#state === 'ready') {
       this.dispatchEvent(new CustomEvent('kelid-expired', { bubbles: true, composed: true }));
     }

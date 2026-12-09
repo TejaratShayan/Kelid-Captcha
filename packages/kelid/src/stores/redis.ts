@@ -167,7 +167,9 @@ export function redisStore(client: RedisLikeClient, options: RedisStoreOptions =
       return asNumber(await run('ZCOUNT', k(key), sinceMs, '+inf'));
     },
     async distinctAdd(key, member, ttlSeconds, cap) {
-      return asNumber(await evalScript(DISTINCT_ADD, key, member, Math.ceil(ttlSeconds), cap));
+      return asNumber(
+        await evalScript(DISTINCT_ADD, key, member, Math.max(1, Math.ceil(ttlSeconds)), cap),
+      );
     },
     async distinctCount(key) {
       return asNumber(await run('SCARD', k(key)));

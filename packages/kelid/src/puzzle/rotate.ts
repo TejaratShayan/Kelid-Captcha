@@ -212,8 +212,9 @@ function paintCountryside(rng: Rng): Raster {
  */
 export function generateRotate(rng: Rng): GeneratedPuzzle {
   const scene = paintScene(rng);
-  // Never close to upright, so the puzzle is never "already solved".
-  const shown = rng.int(35, 325);
+  // Never close to upright: at least 42 deg away so the puzzle is never "already solved" and
+  // even 15-degree button/keyboard steps need at least 3 inputs (matching minKeySamples).
+  const shown = rng.int(42, 318);
   const radians = (shown * Math.PI) / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);

@@ -51,4 +51,33 @@ describe('proof of work (browser solver)', () => {
       solveSliced({ ...make('bad', 7, 100), challenge: '0'.repeat(64) }),
     ).rejects.toThrow(/No proof/);
   });
+
+  it('falls back to main-thread slices if a blob worker errors asynchronously (strict CSP)', async () => {
+    const originalWorker = globalThis.Worker;
+    const originalRevoke = URL.revokeObjectURL;
+    const originalCreate = URL.createObjectURL;
+    let revoked = 0;
+    URL.createObjectURL = () => 'blob:fake';
+    URL.revokeObjectURL = () => {
+      revoked += 1;
+    };
+    class FailingWorker {
+      onerror: ((ev: Event) => void) | null = null;
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      postMessage(): void {
+        setTimeout(() => this.onerror?.(new Event('error')), 0);
+      }
+      terminate(): void {}
+    }
+    globalThis.Worker = FailingWorker as unknown as typeof Worker;
+    try {
+      const challenge = make('csp', 123, 500);
+      expect(await solvePow(challenge)).toBe(123);
+      expect(revoked).toBeGreaterThan(0);
+    } finally {
+      globalThis.Worker = originalWorker;
+      URL.revokeObjectURL = originalRevoke;
+      URL.createObjectURL = originalCreate;
+    }
+  });
 });

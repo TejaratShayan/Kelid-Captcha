@@ -25,6 +25,7 @@ export function createSliderPuzzle(ctx: PuzzleContext): PuzzleView {
   let disabled = false;
   let mode: 'pointer' | 'keyboard' | undefined;
   let drag: { grabX: number; grabY: number; pointerId: number } | undefined;
+  let lastKeyNow = Number.NEGATIVE_INFINITY;
   const recorder = new TraceRecorder();
 
   const image = picture(challenge, m.imageAlt);
@@ -133,9 +134,12 @@ export function createSliderPuzzle(ctx: PuzzleContext): PuzzleView {
     if (move === undefined) return;
     event.preventDefault();
     useMode('keyboard');
+    // Strictly increasing key times: the server refuses equal timestamps from keys.
+    const now = Math.max(event.timeStamp, lastKeyNow + 1);
+    lastKeyNow = now;
     position = clamp(position.x + move[0], position.y + move[1]);
     // Keyboard samples carry the piece position itself.
-    recorder.add(position.x, position.y, event.timeStamp);
+    recorder.add(position.x, position.y, now);
     render();
     publish();
   });

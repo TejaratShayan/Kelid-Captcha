@@ -13,8 +13,9 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
   const { challenge, messages: m } = ctx;
   let angle = 0;
   let disabled = false;
-  let usedPointer = false;
+  let mode: 'pointer' | 'keyboard' | undefined;
   let drag: { last: number; pointerId: number } | undefined;
+  let lastKeyNow = Number.NEGATIVE_INFINITY;
   const recorder = new TraceRecorder();
 
   const image = picture(challenge, m.imageAlt);
@@ -58,11 +59,15 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
   }
   render();
 
+  const useMode = (next: 'pointer' | 'keyboard'): void => {
+    if (mode !== undefined && mode !== next) recorder.reset();
+    mode = next;
+  };
   const publish = (): void =>
     ctx.onChange({
       type: 'rotate',
       angle: Math.round(normalised() * 10) / 10,
-      input: usedPointer ? 'pointer' : 'keyboard',
+      input: mode ?? 'keyboard',
       trace: recorder.snapshot(),
     });
   const pointerAngle = (event: PointerEvent): number => {
@@ -83,8 +88,12 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
       event.timeStamp,
     );
   };
-  const turn = (by: number, now: number): void => {
+  const turn = (by: number, timestamp: number): void => {
     if (disabled) return;
+    useMode('keyboard');
+    // Strictly increasing key/button times: the server refuses equal timestamps from keys.
+    const now = Math.max(timestamp, lastKeyNow + 1);
+    lastKeyNow = now;
     angle += by;
     recorder.add(normalised(), 0, now);
     render();
@@ -95,7 +104,7 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
     event.preventDefault();
     if (disabled) return;
     disc.setPointerCapture?.(event.pointerId);
-    usedPointer = true;
+    useMode('pointer');
     drag = { last: pointerAngle(event), pointerId: event.pointerId };
     record(event);
   });

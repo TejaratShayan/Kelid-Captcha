@@ -418,7 +418,7 @@ export function parseSolution(raw: unknown): KelidSolution | undefined {
         sample === null ||
         !Number.isInteger(s?.t) ||
         (s?.t as number) < 0 ||
-        (s?.t as number) > 300_000 ||
+        (s?.t as number) > 3_600_000 ||
         sx == null ||
         sy == null
       ) {

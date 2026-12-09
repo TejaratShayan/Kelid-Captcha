@@ -362,4 +362,49 @@ describe('<kelid-captcha>', () => {
     expect(solution.type).toBeUndefined();
     expect(solution.powNumber).toBeGreaterThanOrEqual(0);
   });
+
+  it('changing theme keeps the user progress intact without remounting the puzzle', async () => {
+    const srv = server();
+    srv.forced.type = 'rotate';
+    const element = await mount(srv, { theme: 'light' });
+    await settle(() => q(element, '[data-testid="rotate-disc"]') !== null);
+    const disc = q(element, '[data-testid="rotate-disc"]') as HTMLElement;
+    for (let i = 0; i < 4; i += 1) key(disc, 'ArrowRight', 1000 + i * 100, { shiftKey: true });
+    const confirm = q(element, '[data-testid="kelid-confirm"]') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    element.setAttribute('theme', 'dark');
+    expect(confirm.disabled).toBe(false);
+    expect(q(element, '[data-testid="rotate-disc"]')).toBe(disc);
+  });
+
+  it('rotate keeps mode and timestamps valid when switching between pointer and buttons', async () => {
+    const srv = server();
+    srv.forced.type = 'rotate';
+    const element = await mount(srv);
+    await settle(() => q(element, '[data-testid="rotate-disc"]') !== null);
+    const disc = q(element, '[data-testid="rotate-disc"]') as HTMLElement;
+    const right = q(element, '[data-testid="rotate-right"]') as HTMLButtonElement;
+    // Start with a pointerdown on the disc, then switch to button clicks with equal timestamps.
+    disc.dispatchEvent(new PointerEvent('pointerdown', { clientX: 50, clientY: 50, pointerId: 1 }));
+    disc.dispatchEvent(new PointerEvent('pointerup', { clientX: 50, clientY: 50, pointerId: 1 }));
+    const solved = new Promise<KelidSolution>((resolve) =>
+      element.addEventListener('kelid-solved', (event) =>
+        resolve((event as CustomEvent<KelidSolution>).detail),
+      ),
+    );
+    for (let i = 0; i < 17; i += 1) {
+      const click = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(click, 'timeStamp', { value: 1000 + (i < 2 ? 0 : i * 50) });
+      right.dispatchEvent(click);
+    }
+    (q(element, '[data-testid="kelid-confirm"]') as HTMLButtonElement).click();
+    const solution = await solved;
+    expect(solution.input).toBe('keyboard');
+    expect(solution.trace?.length).toBe(17);
+    const verdict = await srv.kelid.verify(solution, {
+      action: 'login',
+      bindTo: `dev:${element.signals.deviceId}`,
+    });
+    expect(verdict.ok).toBe(true);
+  });
 });

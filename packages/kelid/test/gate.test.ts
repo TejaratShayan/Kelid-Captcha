@@ -126,6 +126,38 @@ describe('scenario: a normal user', () => {
     const lapsed = await refusal(w.gate.enforce({ ...req, solution: stale }));
     expect(lapsed.details.reason).toBe('expired');
   });
+
+  it('wrong puzzle answers count as failures in the risk engine and bound blind guessers (expired does not)', async () => {
+    const w = world();
+    const req = w.request({ minLevel: 'captcha' });
+    // Expired challenges are never judged and must not increase failure counters.
+    for (let i = 0; i < 6; i += 1) {
+      const stale = await w.solved(req);
+      w.clock.advance(200_000);
+      const res = await refusal(w.gate.enforce({ ...req, solution: stale }));
+      expect(res.details.reason).toBe('expired');
+    }
+    expect(await w.risk.failuresSince(req.keys, { signals: req.signals }, 0)).toBe(0);
+
+    // Wrong answers count as failures and eventually block the guesser.
+    let blocked = false;
+    for (let i = 0; i < 6; i += 1) {
+      const wrong = await w.solved(req);
+      try {
+        await w.gate.enforce({
+          ...req,
+          solution: { ...wrong, x: 1, y: 1, angle: 1, taps: [] },
+        });
+      } catch (error) {
+        if (error instanceof KelidGateError && error.code === 'blocked') {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    expect(blocked).toBe(true);
+    expect(await w.risk.failuresSince(req.keys, { signals: req.signals }, 0)).toBeGreaterThan(0);
+  });
 });
 
 describe('scenario: double submit and parallel requests', () => {
