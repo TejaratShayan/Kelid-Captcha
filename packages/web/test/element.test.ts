@@ -480,6 +480,10 @@ describe('<kelid-captcha>', () => {
     await settle(() => q(element, '[data-testid="puzzle-accessible"]') !== null);
 
     expect(element.challenge?.accessible).toBe(true);
+    // The prompt is English and kept left to right, also inside a right-to-left widget.
+    const prompt = q(element, '[data-testid="accessible-prompt"]') as HTMLElement;
+    expect(prompt.getAttribute('lang')).toBe('en');
+    expect(prompt.getAttribute('dir')).toBe('ltr');
     const stored = JSON.parse(
       (await srv.store.get(`challenge:${element.challenge?.id}`)) ?? '{}',
     ) as { puzzle: { expected: string } };

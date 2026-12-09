@@ -505,7 +505,7 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `store`       | required                             | A `KelidStore`.                                                                                                      |
 | `ttlSeconds`  | `120`                                | Lifetime of a challenge (10 to 3600).                                                                                |
 | `types`       | all except `scale`                   | Puzzle types in rotation. `scale` (one-number answer, ~10% blind guess) is opt-in.                                   |
-| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture (and accessible prompts): `en` or `fa`.                      |
+| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture: `en` or `fa`. Accessible prompts are always English.        |
 | `accessible`  | `false`                              | Opt-in non-visual text/spoken challenge (WCAG) for screen-reader users; see [Accessibility](#accessibility).         |
 | `styleSecret` | from `secret`                        | Per-deployment look (see above).                                                                                     |
 | `pow`         | `{ difficulty: 100000 }`             | Largest secret number (expected work is half). `false` switches proof of work off.                                   |
@@ -754,7 +754,7 @@ language on the server with `createKelid({ locale })`.
   and 40 px or larger targets; instructions are plain text, not only part of the picture.
 - Pointer events cover mouse, pen and touch. Keyboard input is marked `input: keyboard` and has a weaker
   trace, which the server accepts under its own rules.
-- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt (in `en` or `fa`) with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring. The gate always rate limits it (5 per 15 minutes per address and per device, even with `challengeLimits: false`) and asks 4x the proof of work, so a bot cannot simply pick it to skip the picture.
+- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt, always in English (it is read aloud, and browsers rarely have a voice for other languages; answers typed with Persian or Arabic digits are accepted), with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring. The gate always rate limits it (5 per 15 minutes per address and per device, even with `challengeLimits: false`) and asks 4x the proof of work, so a bot cannot simply pick it to skip the picture.
 
 ## Browser support
 

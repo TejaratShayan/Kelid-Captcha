@@ -147,6 +147,18 @@ export const STYLES = `
 /* While the proof of work runs the box shows a dashed ring; it turns only when motion is welcome. */
 .cb[aria-busy='true'] .cb-mark { border-style: dashed; border-color: var(--kelid-accent); }
 .cb-label { flex: 1; font-weight: 600; }
+/* Proof-of-work progress: a ring that fills around the box, and the percentage beside it. */
+.cb-mark { position: relative; }
+.cb[data-working] .cb-mark::before {
+  content: ''; position: absolute; inset: -6px; border-radius: 11px;
+  background: conic-gradient(var(--kelid-accent) calc(var(--kelid-progress, 0) * 1turn), color-mix(in srgb, var(--kelid-accent) 16%, transparent) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 3px; box-sizing: border-box;
+}
+.cb-pct { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--kelid-accent); min-width: 4ch; text-align: end; }
+.cb-pct:empty { display: none; }
 .cb-status { font-size: 12px; color: var(--kelid-muted); }
 @media (prefers-reduced-motion: no-preference) {
   .btn { transition: background 0.12s; }

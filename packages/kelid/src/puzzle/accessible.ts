@@ -50,22 +50,6 @@ const EN_NUMBERS = [
   'twelve',
 ] as const;
 
-const FA_NUMBERS = [
-  'صفر',
-  'یک',
-  'دو',
-  'سه',
-  'چهار',
-  'پنج',
-  'شش',
-  'هفت',
-  'هشت',
-  'نه',
-  'ده',
-  'یازده',
-  'دوازده',
-] as const;
-
 const EN_WORDS = [
   'apple',
   'river',
@@ -81,27 +65,7 @@ const EN_WORDS = [
   'lantern',
 ] as const;
 
-const FA_WORDS = [
-  'سیب',
-  'رود',
-  'ابر',
-  'سنگ',
-  'باغ',
-  'پل',
-  'جنگل',
-  'پنجره',
-  'شمع',
-  'دریا',
-  'دشت',
-  'فانوس',
-] as const;
-
 const EN_ORDINALS = ['first', 'second', 'third', 'fourth'] as const;
-const FA_ORDINALS = ['اول', 'دوم', 'سوم', 'چهارم'] as const;
-
-function toPersianDigits(n: number): string {
-  return String(n).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)] ?? d);
-}
 
 function sampleDistinct<T>(pool: readonly T[], count: number): T[] {
   const copy = [...pool];
@@ -116,9 +80,12 @@ function sampleDistinct<T>(pool: readonly T[], count: number): T[] {
 /**
  * Generates an opt-in non-visual text/spoken challenge for screen-reader and low-vision users.
  * Relies on PoW, rate limiting, and risk scoring rather than visual obfuscation.
+ *
+ * Always in English, whatever the widget's language: the prompt is also read aloud, and browsers
+ * often have no voice for other languages (Persian is not read at all on most systems). Answers
+ * typed with Persian or Arabic digits are still accepted (see `normalizeAccessibleAnswer`).
  */
-export function generateAccessibleChallenge(locale = 'en'): AccessibleChallenge {
-  const isFa = locale.toLowerCase().startsWith('fa');
+export function generateAccessibleChallenge(): AccessibleChallenge {
   const kind = randomInt(0, 3);
 
   if (kind === 0) {
@@ -126,12 +93,6 @@ export function generateAccessibleChallenge(locale = 'en'): AccessibleChallenge 
     const a = randomInt(3, 13);
     const b = add ? randomInt(1, 10) : randomInt(1, a);
     const result = add ? a + b : a - b;
-    if (isFa) {
-      const prompt = add
-        ? `حاصل جمع ${FA_NUMBERS[a]} و ${FA_NUMBERS[b]} چند است؟ (فقط عدد را بنویسید)`
-        : `اگر ${FA_NUMBERS[b]} را از ${FA_NUMBERS[a]} کم کنیم چند می‌شود؟ (فقط عدد را بنویسید)`;
-      return { prompt, expected: String(result) };
-    }
     const prompt = add
       ? `What is ${EN_NUMBERS[a]} plus ${EN_NUMBERS[b]}? (Type the number)`
       : `What is ${EN_NUMBERS[a]} minus ${EN_NUMBERS[b]}? (Type the number)`;
@@ -139,12 +100,10 @@ export function generateAccessibleChallenge(locale = 'en'): AccessibleChallenge 
   }
 
   if (kind === 1) {
-    const words = sampleDistinct(isFa ? FA_WORDS : EN_WORDS, 4);
+    const words = sampleDistinct(EN_WORDS, 4);
     const idx = randomInt(0, words.length);
     const target = words[idx] as string;
-    const prompt = isFa
-      ? `کلمه‌ی ${FA_ORDINALS[idx]} را بنویسید: ${words.join('، ')}`
-      : `Type the ${EN_ORDINALS[idx]} word: ${words.join(', ')}`;
+    const prompt = `Type the ${EN_ORDINALS[idx]} word: ${words.join(', ')}`;
     return { prompt, expected: normalizeAccessibleAnswer(target) };
   }
 
@@ -153,13 +112,6 @@ export function generateAccessibleChallenge(locale = 'en'): AccessibleChallenge 
   const list = [...nums];
   const largest = randomInt(0, 2) === 0;
   const answer = largest ? Math.max(...list) : Math.min(...list);
-  if (isFa) {
-    const display = list.map(toPersianDigits).join('، ');
-    const prompt = largest
-      ? `بزرگ‌ترین عدد را بنویسید: ${display}`
-      : `کوچک‌ترین عدد را بنویسید: ${display}`;
-    return { prompt, expected: String(answer) };
-  }
   const prompt = largest
     ? `Type the largest number: ${list.join(', ')}`
     : `Type the smallest number: ${list.join(', ')}`;

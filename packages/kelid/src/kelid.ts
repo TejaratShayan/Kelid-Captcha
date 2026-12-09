@@ -347,7 +347,8 @@ export function createKelid(options: KelidOptions): Kelid {
     let accessibleChallenge: { readonly prompt: string; readonly expected: string } | undefined;
     if (level === 'captcha') {
       if (accessible) {
-        accessibleChallenge = generateAccessibleChallenge(options.locale ?? 'en');
+        // English only, whatever `locale` is (it is read aloud; see generateAccessibleChallenge).
+        accessibleChallenge = generateAccessibleChallenge();
       } else {
         puzzle = await source(await pickType(request, bind));
       }

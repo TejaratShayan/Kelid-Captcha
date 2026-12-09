@@ -5,6 +5,8 @@ import { el, type PuzzleView } from './common.js';
 
 export interface CheckboxContext {
   readonly messages: Messages;
+  /** For the percentage (e.g. Persian digits in `fa`). */
+  readonly locale: string;
   /** The element whose pointer moves are recorded as the approach to the box. */
   readonly host: HTMLElement;
   /** The box was activated (once): the answer is complete. */
@@ -30,12 +32,35 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
 /** How much of the pointer's recent path is kept as the approach to the box. */
 const APPROACH_WINDOW_MS = 2000;
 const APPROACH_MAX_SAMPLES = 200;
+/**
+ * The ring fills over at least this long (never ahead of the real progress), so a proof of work
+ * that ends in a few milliseconds still reads as a short, smooth "checking" instead of a flicker.
+ * It never delays the box: a click is taken at any time.
+ */
+const MIN_SWEEP_MS = 900;
 
-export function createCheckbox({ messages, host, onActivate }: CheckboxContext): PuzzleView {
+export function createCheckbox({
+  messages,
+  locale,
+  host,
+  onActivate,
+}: CheckboxContext): PuzzleView {
   const m = messages.checkbox;
   counter += 1;
   const labelId = `kelid-cb-${counter}`;
   const mark = el('span', { class: 'cb-mark', 'aria-hidden': 'true' });
+  // Visual only: a percentage read out many times a second would drown the live status.
+  const percent = el('span', {
+    class: 'cb-pct',
+    'aria-hidden': 'true',
+    'data-testid': 'checkbox-progress',
+  });
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
+  } catch {
+    format = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 });
+  }
   const status = el('span', {
     class: 'cb-status',
     role: 'status',
@@ -54,6 +79,7 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     },
     mark,
     el('span', { class: 'cb-label', id: labelId }, m.label),
+    percent,
     status,
   );
   const root = el('div', { class: 'checkbox', 'data-testid': 'puzzle-checkbox' }, control);
@@ -64,6 +90,20 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
   let done = false;
   let solved = false;
   let confirmed = false;
+  /** Real progress of the proof of work, and what the ring shows (see MIN_SWEEP_MS). */
+  let progress = 0;
+  let shown = 0;
+  let frame: number | undefined;
+  const reduceMotion =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate = typeof requestAnimationFrame === 'function' && !reduceMotion;
+  const tick = (): void => {
+    frame = undefined;
+    const sweep = animate ? Math.min(1, (performance.now() - shownAt) / MIN_SWEEP_MS) : 1;
+    shown = Math.min(progress, sweep);
+    refresh();
+    if (shown < progress && !done) frame = requestAnimationFrame(tick);
+  };
   let lastPointerType = 'mouse';
 
   const localPoint = (event: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -131,6 +171,11 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     control.setAttribute('aria-busy', String(busy));
     control.setAttribute('aria-disabled', String(disabled || done));
     mark.textContent = solved ? '✓' : '';
+    // The ring and percentage run while the proof of work runs (it starts when the box is shown).
+    const working = shown < 1 && !solved;
+    control.toggleAttribute('data-working', working);
+    control.style.setProperty('--kelid-progress', String(shown));
+    percent.textContent = working ? format.format(shown) : '';
     status.textContent = solved
       ? confirmed
         ? messages.verified
@@ -163,6 +208,10 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
       disabled = value;
       refresh();
     },
+    setProgress(value) {
+      progress = Math.min(1, Math.max(0, value));
+      if (frame === undefined) tick();
+    },
     setSolved(value, accepted) {
       solved = value;
       confirmed = value && accepted;
@@ -170,6 +219,7 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     },
     destroy() {
       doc.removeEventListener('pointermove', onMove);
+      if (frame !== undefined) cancelAnimationFrame(frame);
       moves.length = 0;
       recorder.reset();
       done = true;

@@ -144,6 +144,8 @@ export class KelidCaptchaElement extends HTMLElement {
   #notice: Notice | undefined;
   /** Set by `confirm()`: the server accepted the current solution (only then "Verified" is shown). */
   #confirmed = false;
+  /** How far the current proof of work got (0..1), for the checkbox's progress ring. */
+  #powProgress = 0;
   #errorText: string | undefined;
   #pow: Promise<number> | undefined;
   #powController: AbortController | undefined;
@@ -453,9 +455,21 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#powController = new AbortController();
     const controller = this.#powController;
     // Solved while the user works on the puzzle. A failure surfaces when the answer is submitted.
+    this.#powProgress = challenge.pow === undefined ? 1 : 0;
+    // Shown by the checkbox (a ring and a percentage); ignored once this proof of work is stale.
+    const onProgress = (fraction: number): void => {
+      if (controller !== this.#powController) return;
+      this.#powProgress = fraction;
+      this.#view?.setProgress?.(fraction);
+    };
     this.#pow =
-      challenge.pow === undefined ? Promise.resolve(0) : solvePow(challenge.pow, controller.signal);
-    this.#pow.catch(() => undefined);
+      challenge.pow === undefined
+        ? Promise.resolve(0)
+        : solvePow(challenge.pow, controller.signal, onProgress);
+    this.#pow.then(
+      () => onProgress(1),
+      () => undefined,
+    );
   }
 
   #mountView(): void {
@@ -468,7 +482,6 @@ export class KelidCaptchaElement extends HTMLElement {
       const view = createAccessiblePuzzle({
         challenge,
         messages: this.messages,
-        locale: this.#locale,
         onChange: (answer) => {
           this.#answer = answer;
           this.#render();
@@ -482,6 +495,7 @@ export class KelidCaptchaElement extends HTMLElement {
     if (isCheckbox(challenge)) {
       const view = createCheckbox({
         messages: this.messages,
+        locale: this.#locale,
         host: this,
         onActivate: (answer) => {
           this.#answer = answer;
@@ -490,6 +504,7 @@ export class KelidCaptchaElement extends HTMLElement {
       });
       this.#view = view;
       this.#puzzleBox.append(view.element);
+      view.setProgress?.(this.#powProgress);
       return;
     }
     if (!isPuzzle(challenge)) return;

@@ -109,6 +109,65 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(element.challenge?.level).toBe('checkbox');
   });
 
+  it('shows the proof-of-work progress as a ring and a visual-only percentage', async () => {
+    const element = await mount(server());
+    await settle(() => control(element) !== null);
+    const percent = q(element, '[data-testid="checkbox-progress"]') as HTMLElement;
+    // Visual only: a live region reading out every percent would drown the status.
+    expect(percent.getAttribute('aria-hidden')).toBe('true');
+    // The small test difficulty finishes at once: the ring and percentage are gone.
+    await settle(() => !control(element).hasAttribute('data-working'));
+    expect(percent.textContent).toBe('');
+  });
+
+  it('formats the percentage in the widget language and hides it once done', async () => {
+    const { createCheckbox } = await import('../src/puzzles/checkbox.js');
+    const { resolveMessages } = await import('../src/i18n.js');
+    // With reduced motion the ring shows the real progress at once (no sweep).
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      ({ matches: query.includes('reduce'), media: query }) as MediaQueryList) as typeof matchMedia;
+    for (const [locale, expected] of [
+      ['en', '42%'],
+      ['fa', new Intl.NumberFormat('fa', { style: 'percent' }).format(0.42)],
+    ] as const) {
+      const view = createCheckbox({
+        messages: resolveMessages(locale),
+        locale,
+        host: document.body,
+        onActivate: () => undefined,
+      });
+      const percent = view.element.querySelector('[data-testid="checkbox-progress"]');
+      view.setProgress?.(0.42);
+      expect(percent?.textContent).toBe(expected);
+      view.setProgress?.(1);
+      expect(percent?.textContent).toBe('');
+      view.destroy();
+    }
+    window.matchMedia = original;
+  });
+
+  it('sweeps the ring smoothly even when the proof of work ends at once', async () => {
+    const { createCheckbox } = await import('../src/puzzles/checkbox.js');
+    const { resolveMessages } = await import('../src/i18n.js');
+    const view = createCheckbox({
+      messages: resolveMessages('en'),
+      locale: 'en',
+      host: document.body,
+      onActivate: () => undefined,
+    });
+    const percent = view.element.querySelector('[data-testid="checkbox-progress"]');
+    view.setProgress?.(1);
+    // Not 100% in one frame: it fills over a short moment, then disappears.
+    await sleep(300);
+    const midway = percent?.textContent ?? '';
+    expect(midway).toMatch(/^\d+%$/);
+    expect(Number.parseInt(midway, 10)).toBeLessThan(100);
+    await sleep(900);
+    expect(percent?.textContent).toBe('');
+    view.destroy();
+  });
+
   it('is localized in every built-in language, right to left where needed', async () => {
     registerAllLocales();
     const labels = [MESSAGES.en, MESSAGES.fa, ...Object.values(EXTRA_LOCALES)].map(
