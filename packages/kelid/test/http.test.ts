@@ -9,6 +9,8 @@ import {
   kelidFastify,
   kelidFastifyGate,
   kelidGate,
+  kelidWeb,
+  kelidWebGate,
   memoryStore,
 } from '../src/index.js';
 import type { ExpressRequest, ExpressResponse } from '../src/index.js';
@@ -198,5 +200,78 @@ describe('Fastify helpers', () => {
     await hook({ body: {}, headers: {}, ip: '2.2.2.2' } as never, reply as never);
     expect(sent.code).toBe(403);
     expect(sent.body).toMatchObject({ error: 'challenge_required' });
+  });
+});
+
+describe('Web Standard (Fetch API) helpers', () => {
+  it('kelidWeb serves POST challenges, rejects non-POST and bad JSON, and enforces action allow-list', async () => {
+    const { gate } = setup();
+    const handler = kelidWeb(gate, { actions: ['login'], trustProxy: true });
+
+    const getRes = await handler(new Request('https://example.test/kelid/challenge'));
+    expect(getRes.status).toBe(405);
+
+    const badJson = await handler(
+      new Request('https://example.test/kelid/challenge', { method: 'POST', body: '{bad' }),
+    );
+    expect(badJson.status).toBe(400);
+
+    const ok = await handler(
+      new Request('https://example.test/kelid/challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '1.1.1.1, 4.4.4.4' },
+        body: JSON.stringify({ action: 'login' }),
+      }),
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('Cache-Control')).toBe('no-store');
+    const challenge = (await ok.json()) as { id: string; level: string };
+    expect(challenge.id).toMatch(/^[0-9a-f]{32}$/);
+    expect(challenge.level).toBe('captcha');
+  });
+
+  it('kelidWebGate returns a 403 Response until a valid solution arrives', async () => {
+    const { gate, clock } = setup();
+    const check = kelidWebGate({
+      gate,
+      action: 'send-sms',
+      minLevel: 'captcha',
+      cost: 1,
+      trustProxy: true,
+    });
+    const signals = { deviceId: 'web-dev', jsOk: true, fillTimeMs: 4000 };
+    const makeReq = () =>
+      new Request('https://example.test/send-sms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 Chrome',
+          'X-Forwarded-For': '8.8.8.8',
+        },
+      });
+
+    const first = await check(makeReq(), { kelidSignals: signals });
+    expect(first.ok).toBe(false);
+    if (!first.ok) {
+      expect(first.response.status).toBe(403);
+      expect(await first.response.json()).toMatchObject({
+        error: 'challenge_required',
+        level: 'captcha',
+        action: 'send-sms',
+      });
+    }
+
+    const challenge = await gate.challenge({
+      action: 'send-sms',
+      ip: '8.8.8.8',
+      deviceId: 'web-dev',
+    });
+    clock.advance(5000);
+    const second = await check(makeReq(), {
+      kelidSignals: signals,
+      kelid: await solve(challenge),
+    });
+    expect(second.ok).toBe(true);
+    if (second.ok) expect(second.result.level).toBe('captcha');
   });
 });

@@ -24,8 +24,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/web/**', 'packages/kelid/test/**', 'examples/**/public/**'],
-    languageOptions: { globals: { document: 'readonly', window: 'readonly' } },
+    files: ['packages/web/**', 'packages/kelid/test/**', 'examples/**/public/**', 'demo/**'],
+    languageOptions: {
+      globals: {
+        document: 'readonly',
+        window: 'readonly',
+        crypto: 'readonly',
+        Response: 'readonly',
+        TextEncoder: 'readonly',
+      },
+    },
   },
   {
     files: ['**/test/**'],

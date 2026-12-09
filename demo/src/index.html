@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kelid — Live Puzzle CAPTCHA Playground</title>
+    <link rel="icon" type="image/png" href="./kelid-icon.png" />
+    <style>
+      :root {
+        --bg: #f4f6fa;
+        --card: #ffffff;
+        --surface: #eef1f6;
+        --fg: #1b1f2a;
+        --muted: #5b6372;
+        --border: #d5d9e0;
+        --accent: #2457d6;
+        --ok: #11803f;
+        --ok-bg: #e6f6ec;
+        --err: #b3261e;
+        --err-bg: #fdecec;
+      }
+      [data-theme='dark'] {
+        --bg: #0d1117;
+        --card: #161a22;
+        --surface: #212633;
+        --fg: #eceff5;
+        --muted: #9da7b8;
+        --border: #323a4a;
+        --accent: #7aa2ff;
+        --ok: #5fd18a;
+        --ok-bg: #183024;
+        --err: #ff8f87;
+        --err-bg: #361c1d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px/1.55 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Vazirmatn,
+          Tahoma,
+          sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        min-height: 100vh;
+      }
+      header {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 20px 20px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: inherit;
+      }
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.2;
+      }
+      .brand span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .top-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--fg);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn:hover {
+        border-color: var(--accent);
+      }
+      .btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      [data-theme='dark'] .btn.active {
+        color: #0b1020;
+      }
+      main {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 12px 20px 48px;
+        display: grid;
+        grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 840px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+      .panel h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .controls .btn {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .verdict {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 14px;
+      }
+      .verdict.ok {
+        background: var(--ok-bg);
+        border-color: var(--ok);
+        color: var(--ok);
+        font-weight: 600;
+      }
+      .verdict.err {
+        background: var(--err-bg);
+        border-color: var(--err);
+        color: var(--err);
+        font-weight: 600;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 10px;
+      }
+      .metric {
+        background: var(--surface);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .metric .label {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .metric .val {
+        font-size: 15px;
+        font-weight: 700;
+        margin-top: 2px;
+        word-break: break-all;
+      }
+      pre {
+        margin: 0;
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--surface);
+        font-size: 12px;
+        line-height: 1.5;
+        overflow: auto;
+        max-height: 260px;
+      }
+      kelid-captcha {
+        width: 100%;
+        max-width: 100%;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0;
+      }
+    </style>
+    <script type="module" src="./kelid.min.js"></script>
+  </head>
+  <body data-theme="light">
+    <header>
+      <a
+        class="brand"
+        href="https://github.com/TejaratShayan/Kelid-Captcha"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <img src="./kelid-icon.png" alt="Kelid" />
+        <div>
+          <h1>Kelid Playground</h1>
+          <span>Self-hosted raster puzzle CAPTCHA · Live interactive demo</span>
+        </div>
+      </a>
+      <div class="top-actions">
+        <button id="toggle-locale" class="btn" type="button">فارسی (RTL)</button>
+        <button id="toggle-theme" class="btn" type="button">Dark theme</button>
+        <a
+          class="btn"
+          href="https://github.com/TejaratShayan/Kelid-Captcha"
+          target="_blank"
+          rel="noreferrer"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+          <h2>1. Pick a puzzle &amp; solve it</h2>
+          <button id="btn-reset" class="btn" type="button">New challenge</button>
+        </div>
+        <div class="controls" id="type-pills">
+          <button class="btn active" data-type="auto" type="button">Random</button>
+          <button class="btn" data-type="slider" type="button">slider</button>
+          <button class="btn" data-type="rotate" type="button">rotate</button>
+          <button class="btn" data-type="icons" type="button">icons</button>
+          <button class="btn" data-type="swap" type="button">swap</button>
+          <button class="btn" data-type="pair" type="button">pair</button>
+          <button class="btn" data-type="shadow" type="button">shadow</button>
+          <button class="btn" data-level="pow" type="button">pow only</button>
+        </div>
+
+        <kelid-captcha
+          id="captcha"
+          endpoint="/kelid/challenge"
+          action="playground"
+          locale="en"
+          theme="light"
+          manual
+        ></kelid-captcha>
+
+        <p class="note">
+          Runs 100% locally in your browser using the real <code>@kelid/web</code> component, real
+          Web Worker SHA-256 Proof of Work, and the real <code>kelid</code> answer &amp;
+          motion-trace verifier.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>2. Server verification &amp; telemetry</h2>
+        <div id="verdict" class="verdict">
+          Solve the puzzle on the left to see the server verdict.
+        </div>
+
+        <div class="kv">
+          <div class="metric">
+            <div class="label">Puzzle type</div>
+            <div class="val" id="m-type">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">PoW nonce</div>
+            <div class="val" id="m-pow">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Trace samples</div>
+            <div class="val" id="m-trace">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Solve time</div>
+            <div class="val" id="m-time">—</div>
+          </div>
+        </div>
+
+        <div>
+          <h2 style="margin-bottom: 8px">Solution &amp; client signals JSON</h2>
+          <pre id="json-out">// Waiting for kelid-solved event…</pre>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { createDemoServer } from './verifier.js';
+
+      const captcha = document.getElementById('captcha');
+      const verdictEl = document.getElementById('verdict');
+      const jsonOut = document.getElementById('json-out');
+      const mType = document.getElementById('m-type');
+      const mPow = document.getElementById('m-pow');
+      const mTrace = document.getElementById('m-trace');
+      const mTime = document.getElementById('m-time');
+      const toggleTheme = document.getElementById('toggle-theme');
+      const toggleLocale = document.getElementById('toggle-locale');
+      const typePills = document.getElementById('type-pills');
+
+      const pool = await fetch('./puzzles.json').then((r) => r.json());
+      const server = createDemoServer(pool);
+      captcha.fetch = server.fetch;
+
+      function clearMetrics() {
+        verdictEl.className = 'verdict';
+        verdictEl.textContent = 'Solve the puzzle on the left to see the server verdict.';
+        mPow.textContent = '—';
+        mTrace.textContent = '—';
+        mTime.textContent = '—';
+        jsonOut.textContent = '// Waiting for kelid-solved event…';
+      }
+
+      async function loadFresh() {
+        clearMetrics();
+        await captcha.load();
+        mType.textContent = captcha.challenge?.type ?? captcha.challenge?.level ?? '—';
+      }
+
+      captcha.addEventListener('kelid-solved', async (event) => {
+        const solution = event.detail;
+        const result = await server.verify(solution);
+        mType.textContent = solution.type ?? 'pow';
+        mPow.textContent = String(solution.powNumber);
+        mTrace.textContent =
+          solution.trace !== undefined
+            ? `${solution.trace.length} (${solution.input ?? 'pointer'})`
+            : 'n/a';
+        mTime.textContent = `${(result.solveMs / 1000).toFixed(2)} s`;
+
+        if (result.ok) {
+          verdictEl.className = 'verdict ok';
+          verdictEl.textContent = `✓ Verified by server (200 OK) — challenge consumed atomically.`;
+        } else {
+          verdictEl.className = 'verdict err';
+          const detail = result.finding ? ` (${result.finding})` : '';
+          verdictEl.textContent = `✗ Rejected: ${result.reason}${detail} — loading a fresh puzzle…`;
+          setTimeout(
+            () => void captcha.reset(result.reason === 'expired' ? 'expired' : 'invalid'),
+            1400,
+          );
+        }
+
+        const preview = {
+          verdict: result,
+          solution: {
+            ...solution,
+            trace: solution.trace
+              ? `[${solution.trace.length} samples: t=0..${solution.trace.at(-1)?.t ?? 0}ms]`
+              : undefined,
+          },
+          kelidSignals: captcha.signals,
+        };
+        jsonOut.textContent = JSON.stringify(preview, null, 2);
+      });
+
+      captcha.addEventListener('kelid-expired', () => {
+        verdictEl.className = 'verdict';
+        verdictEl.textContent = 'Challenge expired — a fresh puzzle is loading.';
+      });
+
+      captcha.addEventListener('kelid-error', (event) => {
+        verdictEl.className = 'verdict err';
+        verdictEl.textContent = `Error: ${event.detail.code} (${event.detail.message})`;
+      });
+
+      typePills.addEventListener('click', (event) => {
+        const btn = event.target.closest('button');
+        if (!btn) return;
+        for (const b of typePills.querySelectorAll('button')) b.classList.remove('active');
+        btn.classList.add('active');
+        if (btn.dataset.level === 'pow') {
+          captcha.setAttribute('level', 'pow');
+          server.setForcedType('auto');
+        } else {
+          captcha.setAttribute('level', 'captcha');
+          server.setForcedType(btn.dataset.type);
+        }
+        void loadFresh();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => void loadFresh());
+
+      toggleTheme.addEventListener('click', () => {
+        const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.body.dataset.theme = next;
+        captcha.setAttribute('theme', next);
+        toggleTheme.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
+      });
+
+      toggleLocale.addEventListener('click', () => {
+        const next = captcha.getAttribute('locale') === 'fa' ? 'en' : 'fa';
+        captcha.setAttribute('locale', next);
+        server.setLocale(next);
+        toggleLocale.textContent = next === 'fa' ? 'English (LTR)' : 'فارسی (RTL)';
+        if (captcha.challenge?.type === 'icons') void loadFresh();
+      });
+
+      await loadFresh();
+    </script>
+  </body>
+</html>

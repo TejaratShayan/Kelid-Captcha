@@ -14,6 +14,7 @@
   },
   "scripts": {
     "build": "npm run build -w kelid && npm run build -w @kelid/web",
+    "build:demo": "node scripts/build-demo.mjs",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

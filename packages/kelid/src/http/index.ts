@@ -23,3 +23,10 @@ export {
   type KelidFastifyGateOptions,
   type KelidFastifyOptions,
 } from './fastify.js';
+export {
+  kelidWeb,
+  kelidWebGate,
+  type KelidWebGateOptions,
+  type KelidWebGateOutcome,
+  type KelidWebOptions,
+} from './web.js';

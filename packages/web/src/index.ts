@@ -25,6 +25,17 @@ export {
 } from './i18n.js';
 export type * from './types.js';
 
+/** Attributes accepted by `<kelid-captcha>` (handy for React/Preact/Solid JSX augmentation). */
+export interface KelidCaptchaAttributes {
+  endpoint?: string;
+  action?: string;
+  locale?: 'fa' | 'en';
+  theme?: 'light' | 'dark' | 'auto';
+  level?: 'captcha' | 'pow';
+  field?: string;
+  manual?: boolean | string;
+}
+
 /** Registers `<kelid-captcha>` (a no-op when it is already defined). */
 export function defineKelid(tagName = 'kelid-captcha'): void {
   if (typeof customElements !== 'undefined' && customElements.get(tagName) === undefined) {

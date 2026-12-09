@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/TejaratShayan/Kelid-Captcha/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TejaratShayan/Kelid-Captcha/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI status" /></a>
+  <a href="https://tejaratshayan.github.io/Kelid-Captcha/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-11803f?style=flat-square&logo=githubpages&logoColor=white" alt="Live Demo" /></a>
   <a href="https://github.com/TejaratShayan/Kelid-Captcha/stargazers"><img src="https://img.shields.io/github/stars/TejaratShayan/Kelid-Captcha?style=flat-square&logo=github&color=2457d6" alt="GitHub stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/TejaratShayan/Kelid-Captcha?style=flat-square&color=11803f" alt="MIT License" /></a>
   <a href="https://github.com/TejaratShayan/Kelid-Captcha/commits/main"><img src="https://img.shields.io/github/last-commit/TejaratShayan/Kelid-Captcha?style=flat-square&color=2457d6" alt="Last commit" /></a>
@@ -386,9 +387,9 @@ Responses of the gate:
 
 `examples/express` is this program with a page; see it for the full browser flow.
 
-## Express and Fastify
+## Express, Fastify and Web Standard (Next.js / Hono / Bun / Deno)
 
-No framework dependency: the helpers use structural types.
+No framework dependency: the helpers use structural types or the Web Standard Fetch API (`Request` / `Response`).
 
 ```js
 import {
@@ -396,6 +397,8 @@ import {
   kelidGate,
   kelidFastify,
   kelidFastifyGate,
+  kelidWeb,
+  kelidWebGate,
   handleChallengeRequest,
   clientIp,
 } from 'kelid/http';
@@ -405,6 +408,10 @@ app.post('/login', kelidGate({ gate, action: 'login' }), handler);
 
 await fastify.register(kelidFastify, { kelid: gateOrKelid });
 fastify.post('/login', { preHandler: kelidFastifyGate({ gate, action: 'login' }) }, handler);
+
+// Next.js App Router, Hono, Remix, SvelteKit, Bun, Deno:
+export const POST = kelidWeb(gateOrKelid, { actions: ['login'], trustProxy: true });
+const check = kelidWebGate({ gate, action: 'login', trustProxy: true });
 
 // Any other framework or runtime:
 const { status, headers, body } = await handleChallengeRequest(gateOrKelid, requestBody, { ip });
