@@ -48,12 +48,12 @@ scoring** that decide when a user has to solve anything at all.
 ```
 packages/kelid     the server library          npm: kelid
 packages/web       the <kelid-captcha> element npm: @kelid/web
-examples/express   Express server + page
-examples/nestjs    NestJS service, guard & controller
-examples/hono      Hono / Next.js App Router (Web Standard Fetch API)
-examples/react     React + TypeScript wrapper component
-examples/vanilla   node:http server + plain HTML
-demo/              Interactive GitHub Pages playground
+examples/express   Express server + page: risk login, checkbox, costly action, out-of-band pass
+examples/nestjs    NestJS service, guard & controller (checkbox route)
+examples/hono      Hono / Next.js App Router (Web Standard Fetch API, `trustProxy`, checkbox route)
+examples/react     React + TypeScript wrapper component (checkbox and `escalate()` snippet)
+examples/vanilla   node:http server + plain HTML with the checkbox and escalation
+demo/              Interactive GitHub Pages playground (all puzzles, checkbox with simulated escalation)
 ```
 
 ## Contents

@@ -13,7 +13,7 @@ import {
   memoryStore,
   redisStore,
 } from 'kelid';
-import { kelidExpress, kelidGate } from 'kelid/http';
+import { kelidExpress, kelidGate, parseSignals } from 'kelid/http';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -30,6 +30,9 @@ const kelid = createKelid({
   secret: process.env.KELID_SECRET ?? 'change-me-to-a-long-random-string',
   store,
   locale: 'en',
+  // Opt-in "I'm not a robot" level between the invisible proof of work and the puzzle.
+  // A doubtful box is answered with a puzzle (challenge_required, level captcha), not a failure.
+  checkbox: true,
 });
 const risk = createRisk({ store });
 const clearance = createClearance({ store, risk, costlyBudget: 3 });
@@ -69,12 +72,36 @@ app.post(
   },
 );
 
+// A low-stakes action: everybody gets at least the checkbox (a puzzle for doubtful answers).
+// A checkbox is cheap to fake, so never use it alone for something costly (see the next route).
+app.post('/comment', kelidGate({ gate, action: 'comment', minLevel: 'checkbox' }), (req, res) =>
+  res.json({ posted: true, level: req.kelid?.level }),
+);
+
 // A costly action: always needs a puzzle, and one solved puzzle covers only 3 sends.
 app.post(
   '/send-sms',
   kelidGate({ gate, action: 'send-sms', minLevel: 'captcha', cost: 1 }),
   (req, res) => res.json({ sent: true, cleared: req.kelid?.cleared === true }),
 );
+
+// Alternative for people who cannot solve a puzzle or tick a box (WCAG 2.2 SC 3.3.8): your own
+// one-time code by SMS or e-mail. Kelid cannot send it, you can.
+app.post('/login/otp', async (req, res) => {
+  const { user, code } = req.body ?? {};
+  // DEMO ONLY: a real app generated and sent a random code and compares it (constant time, with
+  // its own attempt limit). The fixed code here only keeps the example runnable.
+  const codeIsValid = USERS.has(user) && code === '000000';
+  if (!codeIsValid) return res.status(401).json({ ok: false });
+  // Call passOutOfBand ONLY after your own verification succeeded, never on a client's say-so.
+  // It leaves one single-use pass for this action, device and account; repeat the login after it.
+  await gate.passOutOfBand({
+    action: 'login',
+    keys: { ip: req.ip, account: user },
+    signals: parseSignals(req.body?.kelidSignals),
+  });
+  res.json({ ok: true, next: 'repeat the login without a solution' });
+});
 
 // Errors the helpers did not handle.
 app.use((error, _req, res, _next) => {
