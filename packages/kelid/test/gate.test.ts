@@ -517,4 +517,47 @@ describe('counters under concurrency', () => {
     const second = await refusal(gate.enforce(req));
     expect(second).toMatchObject({ code: 'challenge_required', details: { level: 'captcha' } });
   });
+
+  it('scores untrusted synthetic events and scales PoW difficulty 3x during attack mode', async () => {
+    const clock = fakeClock();
+    const store = memoryStore({ clock });
+    const kelid = createKelid({
+      secret: SECRET,
+      store,
+      clock,
+      puzzleSource: knownPuzzle,
+      pow: { difficulty: 300 },
+    });
+    const risk = createRisk({
+      store,
+      clock,
+      config: { attackMode: { failuresThreshold: 3, windowMinutes: 5, scoreBoost: 30 } },
+    });
+    const gate = createGate({ kelid, risk, store, clock });
+
+    const assessment = await risk.assess(
+      'login',
+      { ip: '198.51.100.77' },
+      { signals: { deviceId: 'bot-1', jsOk: true, untrusted: true }, userAgent: BROWSER },
+    );
+    expect(assessment.reasons).toContain('untrusted');
+    expect(assessment.score).toBeGreaterThanOrEqual(35);
+
+    // Normal challenge uses base PoW difficulty (300).
+    const normal = await gate.challenge({ action: 'login', ip: '198.51.100.77' });
+    expect(normal.pow?.maxNumber).toBe(300);
+
+    // Push cluster into attack mode (3 failures).
+    for (let i = 0; i < 3; i += 1) {
+      await gate.recordOutcome(
+        { action: 'login', keys: { ip: `198.51.100.${80 + i}` } },
+        'failure',
+      );
+    }
+    expect(await risk.isUnderAttack()).toBe(true);
+
+    // Under attack, gate automatically scales PoW difficulty by 3x (900).
+    const underAttack = await gate.challenge({ action: 'login', ip: '198.51.100.77' });
+    expect(underAttack.pow?.maxNumber).toBe(900);
+  });
 });

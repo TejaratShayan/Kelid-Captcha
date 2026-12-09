@@ -261,12 +261,17 @@ export function createGate(options: GateOptions): Gate {
         }
       }
       try {
+        const scaledPow =
+          kelid.powDifficulty !== undefined && (await risk.isUnderAttack())
+            ? Math.min(50_000_000, kelid.powDifficulty * 3)
+            : undefined;
         return await kelid.challenge({
           action: request.action,
           bindTo: bindOf(request.ip, request.deviceId),
           ...(request.avoid !== undefined && { avoid: request.avoid }),
           ...(request.level !== undefined && { level: request.level }),
           ...(request.accessible !== undefined && { accessible: request.accessible }),
+          ...(scaledPow !== undefined && { powDifficulty: scaledPow }),
         });
       } catch (error) {
         if (

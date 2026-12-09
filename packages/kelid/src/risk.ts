@@ -57,6 +57,8 @@ export interface Risk {
   ): Promise<void>;
   /** Failures counted against the account, device or address since `sinceMs`. Throws on store errors. */
   failuresSince(keys: RiskKeys, context: RiskContext, sinceMs: number): Promise<number>;
+  /** True when cluster-wide failures in the attack window have crossed `attackMode.failuresThreshold`. */
+  isUnderAttack(): Promise<boolean>;
 }
 
 const MINUTE_MS = 60_000;
@@ -234,6 +236,21 @@ export function createRisk(options: RiskOptions): Risk {
       );
       // One failed attempt is counted in every dimension: the largest one is the number of attempts.
       return Math.max(0, ...counts);
+    },
+
+    async isUnderAttack() {
+      const now = clock();
+      try {
+        const buckets = await Promise.all(
+          Array.from({ length: config.attackMode.windowMinutes }, (_, minute) =>
+            store.get(clusterKey(now - minute * MINUTE_MS)),
+          ),
+        );
+        const total = buckets.reduce((sum, v) => sum + (v === null ? 0 : Number(v)), 0);
+        return total >= config.attackMode.failuresThreshold;
+      } catch {
+        return false;
+      }
     },
   };
 }

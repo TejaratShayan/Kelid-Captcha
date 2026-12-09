@@ -159,14 +159,22 @@ export function parseSignals(raw: unknown): ClientSignals | undefined {
       ? obj.fillTimeMs
       : undefined;
   const webdriver = typeof obj.webdriver === 'boolean' ? obj.webdriver : undefined;
+  const untrusted = typeof obj.untrusted === 'boolean' ? obj.untrusted : undefined;
   const jsOk = typeof obj.jsOk === 'boolean' ? obj.jsOk : undefined;
   if (
     deviceId === undefined &&
     fillTimeMs === undefined &&
     webdriver === undefined &&
+    untrusted === undefined &&
     jsOk === undefined
   ) {
     return undefined;
   }
-  return { deviceId, fillTimeMs, webdriver, jsOk };
+  return {
+    deviceId,
+    fillTimeMs,
+    webdriver,
+    ...(untrusted !== undefined && { untrusted }),
+    jsOk,
+  };
 }

@@ -77,6 +77,7 @@ interface StoredClearance {
 /** Signals that name a script rather than a person; a clearance never survives them. */
 const AUTOMATION_REASONS: readonly string[] = [
   'webdriver',
+  'untrusted',
   'automationUserAgent',
   'missingJs',
   'fastFill',
