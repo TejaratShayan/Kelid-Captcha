@@ -1,0 +1,61 @@
+name: Bug report
+description: Report a bug or unexpected behaviour in Kelid or @kelid/web
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! For security vulnerabilities, please use [GitHub Security Advisories](https://github.com/TejaratShayan/Kelid-Captcha/security/advisories/new) instead of a public issue.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected package
+      options:
+        - kelid (server)
+        - '@kelid/web (browser element / client)'
+        - Both / integration
+        - Examples / documentation
+    validations:
+      required: true
+  - type: dropdown
+    id: puzzle
+    attributes:
+      label: Puzzle type (if applicable)
+      options:
+        - Not puzzle-specific
+        - slider
+        - rotate
+        - icons
+        - swap
+        - pair
+        - shadow
+        - pow-only
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js version, OS, browser (if applicable), and store adapter (memoryStore / redisStore / custom).
+      placeholder: 'Node 22, Ubuntu 24.04, Chrome 131, redisStore (ioredis 5)'
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal code snippet or steps that reproduce the issue.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error output (optional)
+      render: shell

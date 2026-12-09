@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/TejaratShayan/Kelid-Captcha/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/TejaratShayan/Kelid-Captcha/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI status" /></a>
   <a href="https://github.com/TejaratShayan/Kelid-Captcha/stargazers"><img src="https://img.shields.io/github/stars/TejaratShayan/Kelid-Captcha?style=flat-square&logo=github&color=2457d6" alt="GitHub stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/TejaratShayan/Kelid-Captcha?style=flat-square&color=11803f" alt="MIT License" /></a>
   <a href="https://github.com/TejaratShayan/Kelid-Captcha/commits/main"><img src="https://img.shields.io/github/last-commit/TejaratShayan/Kelid-Captcha?style=flat-square&color=2457d6" alt="Last commit" /></a>
