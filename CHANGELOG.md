@@ -16,6 +16,10 @@ Security hardening after a full review (puzzles, trace check, gate, web client).
   the claimed angle or scale; replay detection covers keyboard traces.
 - Puzzles: tighter rotate, ring and scale tolerances; keypath and gobang no longer leak the answer
   through colour or stacking order.
+- Checkbox: the pointer approach is recorded on the whole page (last 2 s, relative to the box,
+  within the coordinates the server accepts), not only over the widget, and the default
+  `minElapsedMs` is 400 ms. Before, a quick, natural click from just outside the widget was
+  always escalated to a puzzle.
 - Web: after solving, the widget says the answer was sent instead of "Verified"; it shows
   "Verified" only after `element.confirm()`, called when your server accepted the solution (before,
   a wrong answer briefly showed "Verified" and was then refused).

@@ -305,7 +305,7 @@
             <strong>Checkbox level (opt-in).</strong> The box proves little by itself: it adds a
             proof-of-work cost and a server-checked click (how it was reached, how long it was on
             screen). It does not prove a human. When anything looks doubtful, for example a click
-            under 600 ms or a risky device, the server does not fail you: the same widget turns into
+            under 400 ms or a risky device, the server does not fail you: the same widget turns into
             a puzzle. Use it to spare ordinary visitors a puzzle, not to guard a costly action.
           </p>
           <label class="option">
@@ -417,8 +417,7 @@
         if (result.reason === 'escalate') {
           // Not a failure: a doubtful checkbox is answered with a puzzle in the same widget.
           verdictEl.className = 'verdict';
-          verdictEl.textContent =
-            'Doubtful answer: the server asks for a puzzle instead of failing you (challenge_required, level captcha).';
+          verdictEl.textContent = `Doubtful answer (${result.finding ?? 'doubtful'}): the server asks for a puzzle instead of failing you (challenge_required, level captcha). A real server does not tell the client why.`;
           jsonOut.textContent = JSON.stringify({ verdict: result, solution }, null, 2);
           void captcha.escalate();
           return;
@@ -477,7 +476,13 @@
         void loadFresh();
       });
 
-      simDoubtful.addEventListener('change', () => server.setSimulateDoubtful(simDoubtful.checked));
+      // Applies at once: a fresh box, so an earlier escalation does not linger after unticking.
+      simDoubtful.addEventListener('change', () => {
+        server.setSimulateDoubtful(simDoubtful.checked);
+        void loadFresh();
+      });
+      // Browsers may restore a ticked box on reload: keep the fake server in step with it.
+      server.setSimulateDoubtful(simDoubtful.checked);
 
       document.getElementById('btn-reset').addEventListener('click', () => void loadFresh());
 

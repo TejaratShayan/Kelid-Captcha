@@ -236,22 +236,64 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(verdict.ok).toBe(true);
   });
 
-  it('caps the recorded approach', async () => {
+  it('caps the recorded approach to the most recent moves', async () => {
     const element = await mount(server());
     await settle(() => control(element) !== null);
     const solved = solvedOnce(element);
     for (let i = 0; i < 1500; i += 1) {
       element.dispatchEvent(
         withTime(
-          new PointerEvent('pointermove', { clientX: i % 90, clientY: 5, pointerType: 'mouse' }),
+          new PointerEvent('pointermove', {
+            clientX: i % 90,
+            clientY: 5,
+            pointerType: 'mouse',
+            bubbles: true,
+            composed: true,
+          }),
           100 + i,
         ),
       );
     }
     control(element).dispatchEvent(
-      withTime(new MouseEvent('click', { detail: 1, bubbles: true }), 5000),
+      withTime(new MouseEvent('click', { detail: 1, bubbles: true }), 1700),
     );
-    expect((await solved).trace?.length).toBeLessThanOrEqual(400);
+    const trace = (await solved).trace ?? [];
+    // At most 200 moves plus the click, and they are the latest ones (ending at t = 1599).
+    expect(trace.length).toBeLessThanOrEqual(201);
+    expect(trace.length).toBeGreaterThan(100);
+  });
+
+  it('records the approach outside the widget and keeps only the last 2 seconds', async () => {
+    const element = await mount(server());
+    await settle(() => control(element) !== null);
+    const solved = solvedOnce(element);
+    const move = (x: number, y: number, time: number) =>
+      document.body.dispatchEvent(
+        withTime(
+          new PointerEvent('pointermove', {
+            clientX: x,
+            clientY: y,
+            pointerType: 'mouse',
+            bubbles: true,
+          }),
+          time,
+        ),
+      );
+    // An old move, more than 2 s before the click, and one too far away for the server: dropped.
+    move(900, 900, 1000);
+    move(-1500, 10, 3990);
+    // The approach from far outside the widget (it starts at x = 500, the box is at the origin).
+    for (let i = 0; i < 20; i += 1) move(500 - i * 24, 300 - i * 14, 4000 + i * 30);
+    control(element).dispatchEvent(
+      withTime(
+        new MouseEvent('click', { clientX: 20, clientY: 20, detail: 1, bubbles: true }),
+        4620,
+      ),
+    );
+    const trace = (await solved).trace ?? [];
+    expect(trace.length).toBe(21);
+    expect(trace[0]?.x).toBe(500);
+    expect(trace.some((sample) => sample.x === 900)).toBe(false);
   });
 
   it('reports a touch tap as touch without an approach, and a screen reader click as keyboard', async () => {

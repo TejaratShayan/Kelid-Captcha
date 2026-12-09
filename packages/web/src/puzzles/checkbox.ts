@@ -27,6 +27,10 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
  * over the widget, relative to the box), where the box was hit, how it was operated and how long
  * it had been on screen. Activation is one-shot: a second click does nothing.
  */
+/** How much of the pointer's recent path is kept as the approach to the box. */
+const APPROACH_WINDOW_MS = 2000;
+const APPROACH_MAX_SAMPLES = 200;
+
 export function createCheckbox({ messages, host, onActivate }: CheckboxContext): PuzzleView {
   const m = messages.checkbox;
   counter += 1;
@@ -67,11 +71,24 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
 
+  // The approach is watched on the whole page, not only over the widget: the box fills most of
+  // the widget, so a pointer coming from elsewhere would leave almost no samples there. Only the
+  // most recent APPROACH_WINDOW_MS (and at most APPROACH_MAX_SAMPLES) are kept, relative to the
+  // box, and nothing is recorded before the box is shown or after it was activated.
+  const moves: { x: number; y: number; time: number }[] = [];
+  const doc = host.ownerDocument;
   const onMove = (event: PointerEvent): void => {
     // A finger leaves no hover path; only a mouse or pen approaches the box.
     if (disabled || done || event.pointerType === 'touch') return;
     const point = localPoint(event);
-    recorder.add(point.x, point.y, event.timeStamp);
+    // The server accepts sample coordinates in [-1000, 4000] only (relative to the box); a pointer
+    // farther away on a large screen is not part of the approach anyway.
+    if (point.x < -1000 || point.y < -1000 || point.x > 4000 || point.y > 4000) return;
+    moves.push({ x: point.x, y: point.y, time: event.timeStamp });
+    const oldest = event.timeStamp - APPROACH_WINDOW_MS;
+    while (moves.length > APPROACH_MAX_SAMPLES || (moves[0] as { time: number }).time < oldest) {
+      moves.shift();
+    }
   };
 
   function activate(
@@ -89,7 +106,13 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
       point === undefined || input === 'keyboard'
         ? { x: width / 2, y: height / 2 }
         : { x: round1(clamp(point.x, 0, width)), y: round1(clamp(point.y, 0, height)) };
-    if (input === 'pointer') recorder.add(click.x, click.y, time);
+    if (input === 'pointer') {
+      recorder.reset();
+      for (const move of moves) {
+        if (move.time >= time - APPROACH_WINDOW_MS) recorder.add(move.x, move.y, move.time);
+      }
+      recorder.add(click.x, click.y, time);
+    }
     const elapsedMs = Math.max(0, Math.round(performance.now() - shownAt));
     refresh();
     onActivate({
@@ -131,7 +154,7 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     event.preventDefault();
     if (!event.repeat) activate('keyboard', undefined, event.timeStamp);
   });
-  host.addEventListener('pointermove', onMove);
+  doc.addEventListener('pointermove', onMove, { passive: true });
   refresh();
 
   return {
@@ -146,7 +169,8 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
       refresh();
     },
     destroy() {
-      host.removeEventListener('pointermove', onMove);
+      doc.removeEventListener('pointermove', onMove);
+      moves.length = 0;
       recorder.reset();
       done = true;
     },

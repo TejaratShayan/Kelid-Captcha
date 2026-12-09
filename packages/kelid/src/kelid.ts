@@ -81,7 +81,7 @@ export interface KelidOptions {
   readonly minSolveMs?: number;
   /**
    * Opt-in "I'm not a robot" checkbox level (needs proof of work). `true` for the defaults or
-   * `{ minElapsedMs }`: a box activated sooner than that (default 600) after it was shown is
+   * `{ minElapsedMs }`: a box activated sooner than that (default 400) after it was shown is
    * answered with `escalate` instead of a pass.
    */
   readonly checkbox?: boolean | { readonly minElapsedMs?: number };
@@ -220,7 +220,7 @@ export function createKelid(options: KelidOptions): Kelid {
   const minSolveMs = options.minSolveMs ?? 800;
   const checkboxEnabled = options.checkbox !== undefined && options.checkbox !== false;
   const minCheckboxMs =
-    typeof options.checkbox === 'object' ? (options.checkbox.minElapsedMs ?? 600) : 600;
+    typeof options.checkbox === 'object' ? (options.checkbox.minElapsedMs ?? 400) : 400;
   if (!Number.isFinite(minCheckboxMs) || minCheckboxMs < 0 || minCheckboxMs > ttl * 1000) {
     throw new KelidError(
       'checkbox.minElapsedMs must be between 0 and the challenge lifetime',

@@ -613,7 +613,7 @@ suspicious but do not yet deserve a picture. Off by default; when it is off, not
 changes behaviour (`minLevel: 'checkbox'` then asks for a puzzle).
 
 ```ts
-const kelid = createKelid({ secret, store, checkbox: true }); // or { minElapsedMs: 600 }
+const kelid = createKelid({ secret, store, checkbox: true }); // or { minElapsedMs: 400 }
 const gate = createGate({ kelid, risk, store, clearance });
 ```
 
@@ -635,7 +635,7 @@ time longer than the challenge lived or than the server itself measured, a repla
 
 **Escalation instead of failure.** A valid but doubtful answer is not counted as a failure: the gate
 throws `challenge_required` with `level: 'captcha'` (no reason, never which rule fired) and the same
-widget moves on to a puzzle (`element.escalate()`; see below). Doubtful means: clicked within 600 ms,
+widget moves on to a puzzle (`element.escalate()`; see below). Doubtful means: clicked within 400 ms,
 a pointer approach that does not look like a hand (too few samples, constant speed, a ruler line, not
 ending at the click), another network prefix or user agent than the challenge was issued to, an
 untrusted-event signal, attack mode or a degraded store, and a keyboard or touch activation while the
