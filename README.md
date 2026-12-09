@@ -2,9 +2,22 @@
   <img src="docs/images/kelid-icon.png" alt="Kelid icon" width="88" />
 </p>
 
-# Kelid
+<h1 align="center">Kelid</h1>
 
-**A self-hosted puzzle captcha for Node.js, with a framework-agnostic web component.**
+<p align="center">
+  <strong>A self-hosted puzzle captcha for Node.js, with a framework-agnostic web component.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/TejaratShayan/Kelid-Captcha/stargazers"><img src="https://img.shields.io/github/stars/TejaratShayan/Kelid-Captcha?style=flat-square&logo=github&color=2457d6" alt="GitHub stars" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/TejaratShayan/Kelid-Captcha?style=flat-square&color=11803f" alt="MIT License" /></a>
+  <a href="https://github.com/TejaratShayan/Kelid-Captcha/commits/main"><img src="https://img.shields.io/github/last-commit/TejaratShayan/Kelid-Captcha?style=flat-square&color=2457d6" alt="Last commit" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
+  <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
+  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~43%20KB-2457d6?style=flat-square" alt="@kelid/web bundle size ~43 KB" />
+  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20FA%20(RTL)-5b6372?style=flat-square" alt="English and Persian RTL" />
+</p>
 
 ![Kelid widget showcase — Light theme slider, Dark theme rotate, and Persian RTL icons](docs/images/showcase.png)
 
