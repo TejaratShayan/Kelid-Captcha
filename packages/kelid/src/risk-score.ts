@@ -13,8 +13,10 @@ export interface ClientSignals {
   readonly deviceId?: string | undefined;
   /** Milliseconds between the form being shown and being submitted. */
   readonly fillTimeMs?: number | undefined;
-  /** `navigator.webdriver`. */
+  /** `navigator.webdriver` or known automation runtime globals. */
   readonly webdriver?: boolean | undefined;
+  /** True when synthetic JS-dispatched events (`event.isTrusted === false`) were observed. */
+  readonly untrusted?: boolean | undefined;
   /** True when the client script ran at all (plain HTTP bots do not send it). */
   readonly jsOk?: boolean | undefined;
 }
@@ -57,7 +59,7 @@ export interface RiskAssessment {
 }
 
 export const AUTOMATION_UA =
-  /(headless|phantomjs|selenium|puppeteer|playwright|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|go-http-client|okhttp\/[0-3]\.|java\/|libwww|scrapy|node-fetch|axios\/|postmanruntime|insomnia)/i;
+  /(headless|headlesschrome|phantomjs|selenium|puppeteer|playwright|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|go-http-client|okhttp\/[0-3]\.|java\/|libwww|scrapy|node-fetch|undici|axios\/|got\/|superagent|mechanize|colly|deno\/|bun\/|postmanruntime|insomnia)/i;
 
 /** Maps a score to the required level. */
 export function levelFor(score: number, config: RiskConfig): RiskLevel {
@@ -111,6 +113,7 @@ export function scoreRisk(input: RiskInput, config: RiskConfig): RiskAssessment 
     add('fastFill', weights.fastFill);
   }
   if (signals?.webdriver === true) add('webdriver', weights.webdriver);
+  if (signals?.untrusted === true) add('untrusted', weights.untrusted);
   // A browser client always runs the probe; plain HTTP bots do not send the signal at all.
   if (signals?.jsOk !== true) add('missingJs', weights.missingJs);
   if (userAgent === undefined || userAgent === '' || AUTOMATION_UA.test(userAgent)) {

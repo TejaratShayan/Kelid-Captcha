@@ -69,8 +69,9 @@ export interface KelidOptions {
   readonly styleSecret?: string;
   /** Proof of work. `difficulty` is the largest secret number (expected work: half of it). `false` switches it off. */
   readonly pow?: false | { readonly difficulty?: number };
-  /** Motion check; on by default. `false` switches it off, `limits` loosens or tightens single rules. */
-  readonly trace?: false | { readonly limits?: Partial<TraceLimits> };
+  /** Motion check; on by default. `false` switches it off, `limits` tunes rules, `detectReplay` (default true) blocks replayed pointer traces. */
+  readonly trace?:
+    false | { readonly limits?: Partial<TraceLimits>; readonly detectReplay?: boolean };
   /** An answer sooner than this after issue is a script. Default 800. */
   readonly minSolveMs?: number;
   /**
@@ -107,6 +108,8 @@ export interface ChallengeRequest {
   readonly level?: KelidLevel;
   /** Request an accessible non-visual text/spoken challenge (requires `accessible: true` in `createKelid`). */
   readonly accessible?: boolean;
+  /** Override proof-of-work difficulty for this challenge (e.g. scaled up under attack). */
+  readonly powDifficulty?: number;
 }
 
 export interface VerifyContext {
@@ -129,6 +132,8 @@ export interface Kelid {
   readonly ttlSeconds: number;
   /** Is proof of work switched on (the `pow` level exists only then)? */
   readonly powEnabled: boolean;
+  /** Configured default PoW difficulty (`undefined` when PoW is disabled). */
+  readonly powDifficulty: number | undefined;
   /** Is the opt-in accessible non-visual challenge mode enabled? */
   readonly accessibleEnabled: boolean;
   /** The look of this installation (see `deriveStyle`). */
@@ -149,7 +154,19 @@ interface StoredChallenge {
 }
 
 const LAST_FAILED_TTL_SECONDS = 600;
+const TRACE_REPLAY_TTL_SECONDS = 600;
 const ID_PATTERN = /^[0-9a-f]{32}$/;
+
+/** Hashes relative `(dt, dx, dy)` deltas of a pointer drag trace to detect exact trace replays. */
+function traceFingerprint(trace: readonly { t: number; x: number; y: number }[]): string {
+  const deltas: string[] = [];
+  for (let i = 1; i < trace.length; i += 1) {
+    const a = trace[i - 1]!;
+    const b = trace[i]!;
+    deltas.push(`${b.t - a.t},${Math.round(b.x - a.x)},${Math.round(b.y - a.y)}`);
+  }
+  return createHash('sha256').update(deltas.join(';')).digest('hex').slice(0, 32);
+}
 
 export function createKelid(options: KelidOptions): Kelid {
   const secret = Buffer.from(options.secret);
@@ -171,6 +188,7 @@ export function createKelid(options: KelidOptions): Kelid {
   }
   const traceLimits: TraceLimits | undefined =
     options.trace === false ? undefined : { ...TRACE_LIMITS, ...options.trace?.limits };
+  const detectTraceReplay = options.trace !== false && options.trace?.detectReplay !== false;
   const derivedStyle = deriveStyle(
     options.styleSecret ?? defaultStyleSecret(secret.toString('utf8')),
   );
@@ -244,15 +262,23 @@ export function createKelid(options: KelidOptions): Kelid {
     const expiresAtSeconds = Math.floor(issuedAtMs / 1000) + ttl;
 
     let pow: StoredChallenge['pow'] = null;
-    if (powMax !== undefined) {
+    const effectivePowMax =
+      powMax === undefined
+        ? undefined
+        : request.powDifficulty !== undefined &&
+            Number.isInteger(request.powDifficulty) &&
+            request.powDifficulty >= 1
+          ? Math.min(50_000_000, request.powDifficulty)
+          : powMax;
+    if (effectivePowMax !== undefined) {
       const salt = `${id}.${expiresAtSeconds}.${randomBytes(8).toString('hex')}`;
-      const number = randomInt(0, powMax + 1);
+      const number = randomInt(0, effectivePowMax + 1);
       const digest = powDigest(salt, number);
       pow = {
         salt,
         challenge: digest,
-        maxNumber: powMax,
-        signature: powSignature(salt, digest, powMax),
+        maxNumber: effectivePowMax,
+        signature: powSignature(salt, digest, effectivePowMax),
       };
     }
 
@@ -407,7 +433,23 @@ export function createKelid(options: KelidOptions): Kelid {
       emit({ event: 'verify', type, outcome: 'mismatch' });
       return { ok: false, reason: 'expired' };
     }
-    const verdict = judge(stored, solution.id, solution, context);
+    let verdict = judge(stored, solution.id, solution, context);
+    // Anti-trace-replay: reject exact reuse of a previously accepted pointer drag trace.
+    if (
+      verdict.outcome === 'ok' &&
+      detectTraceReplay &&
+      stored.puzzle !== null &&
+      stored.puzzle.kind !== 'accessible' &&
+      (solution.input ?? 'pointer') === 'pointer' &&
+      solution.trace !== undefined &&
+      solution.trace.length >= 8
+    ) {
+      const fp = traceFingerprint(solution.trace);
+      const fresh = await store.set(`trace:${fp}`, '1', TRACE_REPLAY_TTL_SECONDS, { nx: true });
+      if (!fresh) {
+        verdict = { outcome: 'trace', finding: 'replayed-trace' };
+      }
+    }
     emit({
       event: 'verify',
       type,
@@ -427,7 +469,14 @@ export function createKelid(options: KelidOptions): Kelid {
     const proofType = stored.puzzle?.kind === 'accessible' ? undefined : stored.puzzle?.kind;
     return {
       ok: true,
-      proof: mintProof(stored.action, stored.level, proofType, context.bindTo, clock()),
+      proof: mintProof(
+        stored.action,
+        stored.level,
+        proofType,
+        context.bindTo,
+        clock(),
+        stored.puzzle?.kind === 'accessible',
+      ),
     };
   }
 
@@ -436,6 +485,7 @@ export function createKelid(options: KelidOptions): Kelid {
     verify,
     ttlSeconds: ttl,
     powEnabled: powMax !== undefined,
+    powDifficulty: powMax,
     accessibleEnabled: options.accessible === true,
     style,
     close: () => generator.close(),

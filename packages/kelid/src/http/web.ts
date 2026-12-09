@@ -6,6 +6,7 @@ import {
   errorResponse,
   handleChallengeRequest,
   type HandlerResponse,
+  parseSignals,
 } from './common.js';
 
 export interface KelidWebOptions extends ChallengeHandlerOptions {
@@ -56,9 +57,35 @@ function toResponse(result: HandlerResponse): Response {
 }
 
 async function readJsonBody(request: Request, maxBytes: number): Promise<unknown> {
-  const text = await request.text();
-  if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+  const contentLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
     throw new RangeError('Request body too large');
+  }
+  let text: string;
+  if (request.body !== null && typeof request.body.getReader === 'function') {
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => undefined);
+          throw new RangeError('Request body too large');
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    text = Buffer.concat(chunks).toString('utf8');
+  } else {
+    text = await request.text();
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+      throw new RangeError('Request body too large');
+    }
   }
   return text === '' ? {} : JSON.parse(text);
 }
@@ -120,7 +147,7 @@ export function kelidWebGate(
     const requestGate: GateRequest = {
       action: options.action,
       keys: { ip: webIp(request, options), ...options.keys?.(body, request) },
-      signals: options.signals?.(body, request) ?? (body.kelidSignals as ClientSignals | undefined),
+      signals: options.signals?.(body, request) ?? parseSignals(body.kelidSignals),
       userAgent: request.headers.get('user-agent') ?? undefined,
       solution: options.solution ? options.solution(body, request) : body.kelid,
       cost: typeof options.cost === 'function' ? options.cost(body, request) : options.cost,

@@ -85,5 +85,6 @@ export interface ClientSignals {
   readonly deviceId: string;
   readonly fillTimeMs: number;
   readonly webdriver: boolean;
+  readonly untrusted?: boolean;
   readonly jsOk: true;
 }

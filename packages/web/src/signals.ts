@@ -21,16 +21,40 @@ export function deviceId(): string {
   }
 }
 
+const AUTOMATION_GLOBALS = [
+  '__playwright__binding__',
+  '__pwInitScripts',
+  '__nightmare',
+  '_phantom',
+  'callPhantom',
+  'domAutomation',
+  'domAutomationController',
+] as const;
+
+function detectAutomation(): boolean {
+  if (globalThis.navigator?.webdriver === true) return true;
+  const g = globalThis as Record<string, unknown>;
+  for (const key of AUTOMATION_GLOBALS) {
+    if (key in g && g[key] !== undefined) return true;
+  }
+  return false;
+}
+
 /**
- * Hints for the server's risk scoring: a stable device id, `navigator.webdriver`, that the client
- * script ran at all, and how long the user took (`fillTimeMs`, measured from `since`). They are
- * untrusted hints: send them with the solution and let the server weigh them.
+ * Hints for the server's risk scoring: a stable device id, `navigator.webdriver` / automation
+ * runtime probes, whether synthetic untrusted JS events were observed, that the client script ran
+ * at all, and how long the user took (`fillTimeMs`, measured from `since`). They are untrusted
+ * hints: send them with the solution and let the server weigh them.
  */
-export function collectSignals(since: number = Date.now()): ClientSignals {
+export function collectSignals(
+  since: number = Date.now(),
+  extra?: { readonly untrusted?: boolean },
+): ClientSignals {
   return {
     deviceId: deviceId(),
     fillTimeMs: Math.max(0, Date.now() - since),
-    webdriver: globalThis.navigator?.webdriver === true,
+    webdriver: detectAutomation(),
+    ...(extra?.untrusted === true && { untrusted: true }),
     jsOk: true,
   };
 }

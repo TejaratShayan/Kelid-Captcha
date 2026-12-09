@@ -1,3 +1,4 @@
+import { generateAccessibleChallenge } from '../../packages/kelid/src/puzzle/accessible.js';
 import { isPuzzleAnswerCorrect } from '../../packages/kelid/src/puzzle/answer-check.js';
 import { checkTrace, TRACE_LIMITS } from '../../packages/kelid/src/puzzle/trace-check.js';
 import type { PuzzleAnswer } from '../../packages/kelid/src/puzzle/types.js';
@@ -63,6 +64,7 @@ function randomInt(maxExclusive: number): number {
  */
 export function createDemoServer(pool: readonly PoolEntry[]) {
   const active = new Map<string, ActiveChallenge>();
+  const seenTraces = new Set<string>();
   const cursors = new Map<string, number>();
 
   let forcedType: KelidType | 'auto' = 'auto';
@@ -90,6 +92,7 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     action?: string;
     level?: KelidLevel;
     avoid?: KelidType;
+    accessible?: boolean;
   }): Promise<KelidChallenge> {
     const level: KelidLevel = body.level === 'pow' ? 'pow' : 'captcha';
     const id = randomHex(16);
@@ -112,6 +115,26 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
       return {
         id,
         level,
+        pow,
+        issuedAt: new Date(issuedAtMs).toISOString(),
+        expiresAt: new Date(expiresAtMs).toISOString(),
+      };
+    }
+
+    if (body.accessible === true) {
+      const acc = generateAccessibleChallenge(locale);
+      active.set(id, {
+        level,
+        issuedAtMs,
+        expiresAtMs,
+        pow,
+        answer: { kind: 'accessible', expected: acc.expected },
+      });
+      return {
+        id,
+        level,
+        accessible: true,
+        prompt: acc.prompt,
         pow,
         issuedAt: new Date(issuedAtMs).toISOString(),
         expiresAt: new Date(expiresAtMs).toISOString(),
@@ -153,6 +176,13 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     if (stored.level === 'pow' || stored.answer === undefined) {
       return { ok: true, reason: 'ok', solveMs };
     }
+    if (stored.answer.kind === 'accessible') {
+      if (!isPuzzleAnswerCorrect(stored.answer, solution)) {
+        return { ok: false, reason: 'wrong-answer', solveMs };
+      }
+      if (solveMs < 800) return { ok: false, reason: 'too-fast', solveMs };
+      return { ok: true, reason: 'ok', solveMs };
+    }
     if (solution.type !== stored.answer.kind || !isPuzzleAnswerCorrect(stored.answer, solution)) {
       return { ok: false, reason: 'wrong-answer', solveMs };
     }
@@ -179,6 +209,24 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     );
     if (finding !== null) {
       return { ok: false, reason: 'trace', finding, solveMs };
+    }
+    if (
+      (solution.input ?? 'pointer') === 'pointer' &&
+      solution.trace !== undefined &&
+      solution.trace.length >= 8
+    ) {
+      const deltas = solution.trace
+        .slice(1)
+        .map((b, i) => {
+          const a = solution.trace![i]!;
+          return `${b.t - a.t},${Math.round(b.x - a.x)},${Math.round(b.y - a.y)}`;
+        })
+        .join(';');
+      const fp = await sha256Hex(deltas);
+      if (seenTraces.has(fp)) {
+        return { ok: false, reason: 'trace', finding: 'replayed-trace', solveMs };
+      }
+      seenTraces.add(fp);
     }
     return { ok: true, reason: 'ok', solveMs };
   }

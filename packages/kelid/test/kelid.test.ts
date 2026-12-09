@@ -289,6 +289,28 @@ describe('verify', () => {
     );
     expect(ok.ok).toBe(true);
   });
+
+  it('rejects replayed pointer drag traces across different challenges', async () => {
+    const events: unknown[] = [];
+    const { kelid, clock } = setup({ onEvent: (e) => events.push(e) });
+    const c1 = await kelid.challenge({ action: 'login', type: 'slider' });
+    clock.advance(2000);
+    const s1 = await solve(c1);
+    expect((await kelid.verify(s1, { action: 'login' })).ok).toBe(true);
+
+    // Second challenge with the exact same replayed pointer trace must be rejected.
+    const c2 = await kelid.challenge({ action: 'login', type: 'slider' });
+    clock.advance(2000);
+    const s2 = await solve(c2, { trace: s1.trace });
+    const v2 = await kelid.verify(s2, { action: 'login' });
+    expect(v2).toEqual({ ok: false, reason: 'invalid' });
+    expect(events).toContainEqual({
+      event: 'verify',
+      type: 'slider',
+      outcome: 'trace',
+      finding: 'replayed-trace',
+    });
+  });
 });
 
 describe('proof of work', () => {

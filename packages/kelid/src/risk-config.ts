@@ -37,6 +37,8 @@ export interface RiskConfig {
     readonly newDevice: number;
     readonly fastFill: number;
     readonly webdriver: number;
+    /** Synthetic JS-dispatched events (`event.isTrusted === false`). */
+    readonly untrusted: number;
     readonly missingJs: number;
     readonly automationUserAgent: number;
     /** The account has known devices but this request names none. */
@@ -80,6 +82,7 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
     newDevice: 15,
     fastFill: 25,
     webdriver: 40,
+    untrusted: 35,
     missingJs: 30,
     automationUserAgent: 40,
     noDevice: 5,

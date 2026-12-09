@@ -19,7 +19,7 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const style = deriveStyle('kelid-github-pages-playground-v1');
-const PER_TYPE = 4;
+const PER_TYPE = 6;
 
 const generators = [
   ['slider', 'en', (rng) => generateSlider(rng)],

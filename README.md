@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/%40kelid%2Fweb-~47%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~47 KB" />
+  <img src="https://img.shields.io/badge/coverage-92%25-11803f?style=flat-square" alt="Code coverage 92%" />
   <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
 
@@ -39,7 +40,7 @@ scoring** that decide when a user has to solve anything at all.
 </div>
 
 - Zero runtime dependencies on the server (Node 20+, ESM, full TypeScript types).
-- Six puzzle types drawn as raster PNGs on the server: slider, rotate, ordered icons, swap, pair, shadow.
+- Six puzzle types drawn as raster PNGs on the server across **18 procedural scene families**, **8 upright rotate scenes**, and **40 distinct icon glyphs**: slider, rotate, ordered icons, swap, pair, shadow.
 - Single use, atomic: a challenge can be redeemed once, even under parallel requests.
 - Proof of work in an inline Web Worker, a motion check, a per-deployment look, risk-based escalation.
 - Pointer, touch, keyboard and screen-reader paths for every puzzle; Persian and English; RTL.
@@ -270,15 +271,16 @@ included); the proof-of-work worker is inline (a Blob), so no second file has to
 strict CSP, allow `worker-src blob:`; without it the proof of work runs on the main thread in short
 slices.
 
-| Attribute  | Meaning                                                                                      |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| `endpoint` | Challenge URL. Default `/kelid/challenge`.                                                   |
-| `action`   | What the challenge is for; must match the server's `action`. Default `default`.              |
-| `locale`   | `fa` or `en`. Default: the page language, else `en`.                                         |
-| `theme`    | `light`, `dark` or `auto` (follows the system; the default).                                 |
-| `level`    | `captcha` (default) or `pow` (invisible: proof of work only).                                |
-| `field`    | Name of a hidden `<input>` that mirrors the solution as JSON, for plain forms.               |
-| `manual`   | Do not load on connect; call `element.load()` (e.g. only when the server asks for a puzzle). |
+| Attribute    | Meaning                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `endpoint`   | Challenge URL. Default `/kelid/challenge`.                                                                   |
+| `action`     | What the challenge is for; must match the server's `action`. Default `default`.                              |
+| `locale`     | `fa` or `en`. Default: the page language, else `en`.                                                         |
+| `theme`      | `light`, `dark` or `auto` (follows the system; the default).                                                 |
+| `level`      | `captcha` (default) or `pow` (invisible: proof of work only).                                                |
+| `field`      | Name of a hidden `<input>` that mirrors the solution as JSON, for plain forms.                               |
+| `manual`     | Do not load on connect; call `element.load()` (e.g. only when the server asks for a puzzle).                 |
+| `accessible` | Show the toggle for the opt-in non-visual text/spoken challenge (requires `accessible: true` on the server). |
 
 | Events (bubble, composed) | `detail`                                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |

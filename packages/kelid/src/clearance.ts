@@ -77,6 +77,7 @@ interface StoredClearance {
 /** Signals that name a script rather than a person; a clearance never survives them. */
 const AUTOMATION_REASONS: readonly string[] = [
   'webdriver',
+  'untrusted',
   'automationUserAgent',
   'missingJs',
   'fastFill',
@@ -145,7 +146,9 @@ export function createClearance(options: ClearanceOptions): Clearance {
     enabled: ttl > 0,
 
     async grant(proof, scope, assessment, cost = 0) {
-      if (!(proof instanceof KelidProof) || proof.level !== 'captcha') return false;
+      if (!(proof instanceof KelidProof) || proof.level !== 'captcha' || proof.accessible) {
+        return false;
+      }
       const key = keyOf(scope);
       if (ttl <= 0 || key === undefined || assessment.degraded) return false;
       // A script that solves puzzles gains nothing from a clearance.

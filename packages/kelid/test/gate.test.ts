@@ -6,6 +6,7 @@ import {
   createRisk,
   KelidGateError,
   memoryStore,
+  solvePow,
   type GateRequest,
   type KelidStore,
 } from '../src/index.js';
@@ -466,5 +467,97 @@ describe('counters under concurrency', () => {
       { signals: { jsOk: true }, userAgent: BROWSER },
     );
     expect(final.reasons).toContain('ipVelocity1m');
+  });
+
+  it('solving an accessible non-visual challenge does not grant a 30-minute clearance', async () => {
+    const clock = fakeClock();
+    const store = memoryStore({ clock });
+    const kelid = createKelid({
+      secret: SECRET,
+      store,
+      clock,
+      accessible: true,
+      puzzleSource: knownPuzzle,
+      pow: { difficulty: 300 },
+    });
+    const risk = createRisk({ store, clock });
+    const clearance = createClearance({ store, risk, clock });
+    const gate = createGate({ kelid, risk, store, clearance, clock });
+
+    const req = {
+      action: 'send-sms',
+      keys: { ip: '198.51.100.50' },
+      signals: { deviceId: 'acc-dev', jsOk: true, fillTimeMs: 3000 },
+      userAgent: BROWSER,
+      minLevel: 'captcha' as const,
+      cost: 1,
+    };
+
+    const challenge = await gate.challenge({
+      action: 'send-sms',
+      ip: '198.51.100.50',
+      deviceId: 'acc-dev',
+      accessible: true,
+    });
+    const stored = JSON.parse((await store.get(`challenge:${challenge.id}`)) ?? '{}') as {
+      puzzle: { expected: string };
+    };
+    const powNumber = challenge.pow === undefined ? 0 : (solvePow(challenge.pow) ?? 0);
+    clock.advance(2000);
+
+    // First request succeeds with the accessible solution.
+    const first = await gate.enforce({
+      ...req,
+      solution: { id: challenge.id, powNumber, text: stored.puzzle.expected, input: 'keyboard' },
+    });
+    expect(first.level).toBe('captcha');
+    expect(first.cleared).toBe(false);
+
+    // Second request without a new solution must still require a challenge (no clearance granted).
+    const second = await refusal(gate.enforce(req));
+    expect(second).toMatchObject({ code: 'challenge_required', details: { level: 'captcha' } });
+  });
+
+  it('scores untrusted synthetic events and scales PoW difficulty 3x during attack mode', async () => {
+    const clock = fakeClock();
+    const store = memoryStore({ clock });
+    const kelid = createKelid({
+      secret: SECRET,
+      store,
+      clock,
+      puzzleSource: knownPuzzle,
+      pow: { difficulty: 300 },
+    });
+    const risk = createRisk({
+      store,
+      clock,
+      config: { attackMode: { failuresThreshold: 3, windowMinutes: 5, scoreBoost: 30 } },
+    });
+    const gate = createGate({ kelid, risk, store, clock });
+
+    const assessment = await risk.assess(
+      'login',
+      { ip: '198.51.100.77' },
+      { signals: { deviceId: 'bot-1', jsOk: true, untrusted: true }, userAgent: BROWSER },
+    );
+    expect(assessment.reasons).toContain('untrusted');
+    expect(assessment.score).toBeGreaterThanOrEqual(35);
+
+    // Normal challenge uses base PoW difficulty (300).
+    const normal = await gate.challenge({ action: 'login', ip: '198.51.100.77' });
+    expect(normal.pow?.maxNumber).toBe(300);
+
+    // Push cluster into attack mode (3 failures).
+    for (let i = 0; i < 3; i += 1) {
+      await gate.recordOutcome(
+        { action: 'login', keys: { ip: `198.51.100.${80 + i}` } },
+        'failure',
+      );
+    }
+    expect(await risk.isUnderAttack()).toBe(true);
+
+    // Under attack, gate automatically scales PoW difficulty by 3x (900).
+    const underAttack = await gate.challenge({ action: 'login', ip: '198.51.100.77' });
+    expect(underAttack.pow?.maxNumber).toBe(900);
   });
 });

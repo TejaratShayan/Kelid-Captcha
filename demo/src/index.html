@@ -271,6 +271,7 @@
           action="playground"
           locale="en"
           theme="light"
+          accessible
           manual
         ></kelid-captcha>
 
@@ -304,6 +305,10 @@
             <div class="label">Solve time</div>
             <div class="val" id="m-time">—</div>
           </div>
+          <div class="metric">
+            <div class="label">Bot signals</div>
+            <div class="val" id="m-bot">—</div>
+          </div>
         </div>
 
         <div>
@@ -323,6 +328,7 @@
       const mPow = document.getElementById('m-pow');
       const mTrace = document.getElementById('m-trace');
       const mTime = document.getElementById('m-time');
+      const mBot = document.getElementById('m-bot');
       const toggleTheme = document.getElementById('toggle-theme');
       const localeSelect = document.getElementById('locale-select');
       const typePills = document.getElementById('type-pills');
@@ -337,6 +343,7 @@
         mPow.textContent = '—';
         mTrace.textContent = '—';
         mTime.textContent = '—';
+        mBot.textContent = '—';
         jsonOut.textContent = '// Waiting for kelid-solved event…';
       }
 
@@ -348,14 +355,22 @@
 
       captcha.addEventListener('kelid-solved', async (event) => {
         const solution = event.detail;
+        const signals = captcha.signals;
         const result = await server.verify(solution);
-        mType.textContent = solution.type ?? 'pow';
+        mType.textContent = solution.text !== undefined ? 'accessible' : (solution.type ?? 'pow');
         mPow.textContent = String(solution.powNumber);
         mTrace.textContent =
           solution.trace !== undefined
             ? `${solution.trace.length} (${solution.input ?? 'pointer'})`
-            : 'n/a';
+            : solution.text !== undefined
+              ? 'text/audio'
+              : 'n/a';
         mTime.textContent = `${(result.solveMs / 1000).toFixed(2)} s`;
+        const flags = [
+          signals.webdriver ? 'webdriver' : 'human-browser',
+          signals.untrusted ? 'untrusted-events' : 'trusted-events',
+        ];
+        mBot.textContent = flags.join(' · ');
 
         if (result.ok) {
           verdictEl.className = 'verdict ok';

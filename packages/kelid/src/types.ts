@@ -116,6 +116,8 @@ export class KelidProof {
     readonly type: KelidType | undefined,
     readonly bindTo: string | undefined,
     readonly verifiedAt: number,
+    /** True when verified via the opt-in accessible non-visual challenge (does not grant clearance). */
+    readonly accessible = false,
   ) {
     if (token !== MINT) throw new Error('A KelidProof can only be issued by Kelid.verify');
   }
@@ -128,8 +130,9 @@ export function mintProof(
   type: KelidType | undefined,
   bindTo: string | undefined,
   verifiedAt: number,
+  accessible = false,
 ): KelidProof {
-  return new KelidProof(MINT, action, level, type, bindTo, verifiedAt);
+  return new KelidProof(MINT, action, level, type, bindTo, verifiedAt, accessible);
 }
 
 /** Thrown for infrastructure and configuration problems (never for a wrong answer). */

@@ -95,6 +95,7 @@ export class KelidCaptchaElement extends HTMLElement {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #startedAt = Date.now();
   #attempt = 1;
+  #untrustedEvent = false;
   #field: HTMLInputElement | undefined;
 
   // Static parts of the shadow tree.
@@ -169,6 +170,12 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#accessibleToggle.addEventListener('click', () => void this.#toggleAccessible());
     this.#refresh.addEventListener('click', () => void this.refresh());
     this.#confirm.addEventListener('click', () => void this.#submit());
+    const checkTrust = (event: Event): void => {
+      if (event.isTrusted === false) this.#untrustedEvent = true;
+    };
+    this.#container.addEventListener('pointerdown', checkTrust, { capture: true });
+    this.#container.addEventListener('keydown', checkTrust, { capture: true });
+    this.#container.addEventListener('click', checkTrust, { capture: true });
   }
 
   // ---- public API -------------------------------------------------------------------------
@@ -180,7 +187,7 @@ export class KelidCaptchaElement extends HTMLElement {
 
   /** Hints for the server's risk scoring; send them with the solution as `kelidSignals`. */
   get signals(): ClientSignals {
-    return collectSignals(this.#startedAt);
+    return collectSignals(this.#startedAt, { untrusted: this.#untrustedEvent });
   }
 
   /** The challenge on screen (without the answer: the server never sends it). */
@@ -308,6 +315,7 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#loadController = controller;
     this.#notice = options.notice;
     this.#errorText = undefined;
+    this.#untrustedEvent = false;
     this.#answer = undefined;
     this.#setSolution(undefined);
     this.#state = 'loading';
