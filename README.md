@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/kelid-icon.png" alt="Kelid icon" width="88" />
+</p>
+
 # Kelid
 
 **A self-hosted puzzle captcha for Node.js, with a framework-agnostic web component.**
