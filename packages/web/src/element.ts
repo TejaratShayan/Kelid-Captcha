@@ -9,6 +9,7 @@ import {
 import {
   detectLocale,
   format,
+  localeDirection,
   type Locale,
   type MessageOverrides,
   type Messages,
@@ -478,7 +479,7 @@ export class KelidCaptchaElement extends HTMLElement {
     const locale = this.#locale;
     const theme = this.getAttribute('theme');
     if (theme === null) this.setAttribute('theme', 'auto');
-    this.#container.setAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
+    this.#container.setAttribute('dir', localeDirection(locale));
     this.#container.setAttribute('lang', locale);
     const busy = this.#state === 'loading' || this.#state === 'solving';
     this.#container.setAttribute('aria-busy', String(busy));

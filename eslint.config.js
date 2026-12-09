@@ -36,6 +36,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['examples/nestjs/**'],
+    rules: { '@typescript-eslint/consistent-type-imports': 'off' },
+  },
+  {
     files: ['**/test/**'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',

@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto';
+import type { Painter } from './families.js';
 import { DEFAULT_STYLE, type StyleProfile } from './style.js';
 
 const POOL_BYTES = 1024;
+
+export interface RngCustomPainters {
+  readonly painters?: readonly Painter[];
+  readonly replacePainters?: boolean;
+}
 
 /**
  * Random source of one puzzle. Every layout decision (positions, colours, shapes, rotation,
@@ -15,7 +21,10 @@ export class Rng {
   #at = 0;
 
   /** The look of this installation (see `StyleProfile`); the default is the neutral style. */
-  constructor(readonly style: StyleProfile = DEFAULT_STYLE) {}
+  constructor(
+    readonly style: StyleProfile = DEFAULT_STYLE,
+    readonly customPainters?: RngCustomPainters,
+  ) {}
 
   /** Uniform float in [0, 1) with 32 bits of resolution. */
   float(): number {

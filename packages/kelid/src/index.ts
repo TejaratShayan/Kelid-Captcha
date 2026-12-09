@@ -25,6 +25,9 @@ export {
   deriveStyle,
   type StyleProfile,
 } from './puzzle/style.js';
+export type { Painter } from './puzzle/families.js';
+export type { PuzzleRenderer } from './puzzle/puzzle-generator.js';
+export type { GeneratedPuzzle, PuzzleAnswer } from './puzzle/types.js';
 export type { KelidStore } from './store.js';
 export { memoryStore, redisStore } from './stores/index.js';
 export type { MemoryStoreOptions, RedisLikeClient, RedisStoreOptions } from './stores/index.js';

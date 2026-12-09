@@ -1,4 +1,5 @@
-export type Locale = 'fa' | 'en';
+export type BuiltInLocale = 'fa' | 'en' | 'ar';
+export type Locale = BuiltInLocale | (string & {});
 
 export interface Messages {
   title: string;
@@ -23,7 +24,7 @@ export interface Messages {
   shadow: { text: string; stage: string; keys: string };
 }
 
-export const MESSAGES: Record<Locale, Messages> = {
+export const MESSAGES: Record<BuiltInLocale, Messages> = {
   en: {
     title: 'Security check',
     loading: 'Loading a new puzzle…',
@@ -136,19 +137,105 @@ export const MESSAGES: Record<Locale, Messages> = {
       keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید؛ نخست روی شیء و بعد روی سایه Enter یا فاصله بزنید. Backspace انتخاب آخر را برمی‌دارد.',
     },
   },
+  ar: {
+    title: 'تحقق أمني',
+    loading: 'جارٍ تحميل لغز جديد…',
+    solving: 'جارٍ التحقق…',
+    confirm: 'تأكيد',
+    refresh: 'لغز آخر',
+    retry: 'حاول مجدداً',
+    verified: 'تم التحقق',
+    wrong: 'الإجابة غير صحيحة؛ تم تحميل لغز جديد.',
+    expired: 'انتهت مهلة هذا اللغز؛ تم تحميل لغز جديد لك.',
+    help: 'إذا كان اللغز صعباً، اضغط على «لغز آخر».',
+    imageAlt: 'صورة لغز التحقق الأمني',
+    error: 'تعذّر تحميل التحقق الأمني.',
+    tooMany: 'طلبات كثيرة جداً. حاول مرة أخرى خلال {seconds} ثانية.',
+    slider: {
+      text: 'اسحب القطعة وأفلتها في المكان المطابق لها في الصورة. توجد عدة فتحات متشابهة وواحدة فقط تطابقها.',
+      handle: 'قطعة اللغز',
+      role: 'قطعة قابلة للسحب',
+      position: 'الموضع {x}، {y}',
+      keys: 'حرّك القطعة بمفاتيح الأسهم (مع Shift لخطوات أكبر) واضغط Enter للتأكيد.',
+    },
+    rotate: {
+      text: 'أدر الصورة حتى تستقيم: السماء في الأعلى والأرض في الأسفل. اسحبها أو استخدم الأزرار.',
+      handle: 'تدوير الصورة',
+      left: 'تدوير لليسار',
+      right: 'تدوير لليمين',
+    },
+    icons: {
+      text: 'اضغط على الأشكال بنفس الترتيب الظاهر في الشريط أعلى الصورة.',
+      stage: 'صورة الأشكال',
+      progress: 'تم اختيار {done} من {count} أشكال',
+      undo: 'تراجع عن الأخير',
+      keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر وEnter أو المسافة للاختيار.',
+    },
+    link: {
+      progress: 'تم اختيار {done} من {count} نقطتين',
+      first: 'اختر النقطة الأولى',
+      second: 'الآن اختر النقطة الثانية',
+      reset: 'ابدأ من جديد',
+    },
+    swap: {
+      text: 'تبدّل مكان قطعتين في هذه الصورة. اضغط عليهما أو اسحب إحداهما فوق الأخرى.',
+      stage: 'صورة مقسّمة إلى مربعات',
+      keys: 'استخدم مفاتيح الأسهم للتنقل بين المربعات وEnter أو المسافة للاختيار وBackspace للتراجع.',
+    },
+    pair: {
+      text: 'ابحث عن الشكلين المتطابقين تماماً في الشكل والاتجاه بغضّ النظر عن اللون. اضغط عليهما أو اسحب من أحدهما للآخر.',
+      stage: 'صورة الأشكال',
+      keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر وEnter أو المسافة للاختيار وBackspace للتراجع.',
+    },
+    shadow: {
+      text: 'اسحب الشكل الذي يطابق الظل الداكن فوقه؛ أو اضغط على الشكل أولاً ثم على الظل.',
+      stage: 'صورة الظل والأشكال',
+      keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر؛ اضغط Enter أو المسافة على الشكل ثم على الظل. Backspace للتراجع.',
+    },
+  },
 };
+
+const CUSTOM_LOCALES = new Map<string, { messages: Messages; dir: 'ltr' | 'rtl' }>();
+const RTL_LOCALES = new Set<string>(['fa', 'ar', 'he', 'ur']);
+
+/**
+ * Registers a custom language pack (merges missing keys from English) so applications can add
+ * any locale (`tr`, `de`, `fr`, ...) without forking `@kelid/web`.
+ */
+export function registerLocale(
+  code: string,
+  overrides: MessageOverrides,
+  dir: 'ltr' | 'rtl' = 'ltr',
+): void {
+  const key = code.trim().toLowerCase();
+  if (key === '') return;
+  CUSTOM_LOCALES.set(key, { messages: resolveMessages('en', overrides), dir });
+  if (dir === 'rtl') RTL_LOCALES.add(key);
+  else RTL_LOCALES.delete(key);
+}
+
+/** Layout direction for a locale (`rtl` for Persian, Arabic, or any registered RTL locale). */
+export function localeDirection(locale: Locale): 'ltr' | 'rtl' {
+  const key = locale.toLowerCase();
+  const custom = CUSTOM_LOCALES.get(key);
+  if (custom !== undefined) return custom.dir;
+  return RTL_LOCALES.has(key) ? 'rtl' : 'ltr';
+}
 
 export type MessageOverrides = {
   [K in keyof Messages]?: Messages[K] extends string ? string : Partial<Messages[K]>;
 };
 
-/** Merges overrides into the built-in texts of a locale (shallow per group). */
+/** Merges overrides into the built-in or registered texts of a locale (shallow per group). */
 export function resolveMessages(locale: Locale, overrides: MessageOverrides = {}): Messages {
-  const base = MESSAGES[locale];
+  const key = locale.toLowerCase();
+  const base =
+    CUSTOM_LOCALES.get(key)?.messages ??
+    (key in MESSAGES ? MESSAGES[key as BuiltInLocale] : MESSAGES.en);
   const out: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(overrides)) {
-    const original = (base as unknown as Record<string, unknown>)[key];
-    out[key] =
+  for (const [entryKey, value] of Object.entries(overrides)) {
+    const original = (base as unknown as Record<string, unknown>)[entryKey];
+    out[entryKey] =
       typeof original === 'object' && original !== null && typeof value === 'object'
         ? { ...original, ...value }
         : value;
@@ -166,6 +253,11 @@ export function detectLocale(
   explicit: string | null | undefined,
   lang: string | undefined,
 ): Locale {
-  const wanted = (explicit ?? lang ?? '').toLowerCase();
-  return wanted.startsWith('fa') ? 'fa' : 'en';
+  const wanted = (explicit ?? lang ?? '').trim().toLowerCase();
+  if (wanted === '') return 'en';
+  const primary = wanted.split('-')[0] ?? wanted;
+  if (CUSTOM_LOCALES.has(wanted)) return wanted;
+  if (CUSTOM_LOCALES.has(primary)) return primary;
+  if (primary === 'fa' || primary === 'ar' || primary === 'en') return primary;
+  return 'en';
 }

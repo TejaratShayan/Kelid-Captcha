@@ -319,5 +319,31 @@ describe('PuzzleGenerator', () => {
     for (const type of ['slider', 'rotate', 'icons', 'swap', 'pair', 'shadow'] as const) {
       await expect(generator.generate(type)).resolves.toMatchObject({ type });
     }
+    await generator.close();
+  });
+
+  it('supports custom background painters and per-type custom renderers', async () => {
+    let customPainterCalls = 0;
+    const solidPainter = (raster: Raster) => {
+      customPainterCalls += 1;
+      raster.fill([18, 34, 56]);
+    };
+    let customRendererCalls = 0;
+    const generator = new PuzzleGenerator({
+      painters: [solidPainter],
+      replacePainters: true,
+      renderers: {
+        rotate: (rng) => {
+          customRendererCalls += 1;
+          return generateRotate(rng);
+        },
+      },
+    });
+    await generator.generate('slider');
+    expect(customPainterCalls).toBe(1);
+    const rotated = await generator.generate('rotate');
+    expect(rotated.type).toBe('rotate');
+    expect(customRendererCalls).toBe(1);
+    await generator.close();
   });
 });
