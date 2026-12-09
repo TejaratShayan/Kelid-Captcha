@@ -6,6 +6,7 @@ import {
   clientIp,
   errorResponse,
   handleChallengeRequest,
+  parseSignals,
   type RequestLike,
   userAgentOf,
 } from './common.js';
@@ -93,7 +94,7 @@ export function kelidGate(options: KelidGateMiddlewareOptions): ExpressMiddlewar
     const request: GateRequest = {
       action: options.action,
       keys: { ip: clientIp(req, options), ...options.keys?.(req) },
-      signals: options.signals?.(req) ?? (body.kelidSignals as ClientSignals | undefined),
+      signals: options.signals?.(req) ?? parseSignals(body.kelidSignals),
       userAgent: userAgentOf(req),
       solution: options.solution ? options.solution(req) : body.kelid,
       cost: typeof options.cost === 'function' ? options.cost(req) : options.cost,

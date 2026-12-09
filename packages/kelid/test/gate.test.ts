@@ -6,6 +6,7 @@ import {
   createRisk,
   KelidGateError,
   memoryStore,
+  solvePow,
   type GateRequest,
   type KelidStore,
 } from '../src/index.js';
@@ -466,5 +467,54 @@ describe('counters under concurrency', () => {
       { signals: { jsOk: true }, userAgent: BROWSER },
     );
     expect(final.reasons).toContain('ipVelocity1m');
+  });
+
+  it('solving an accessible non-visual challenge does not grant a 30-minute clearance', async () => {
+    const clock = fakeClock();
+    const store = memoryStore({ clock });
+    const kelid = createKelid({
+      secret: SECRET,
+      store,
+      clock,
+      accessible: true,
+      puzzleSource: knownPuzzle,
+      pow: { difficulty: 300 },
+    });
+    const risk = createRisk({ store, clock });
+    const clearance = createClearance({ store, risk, clock });
+    const gate = createGate({ kelid, risk, store, clearance, clock });
+
+    const req = {
+      action: 'send-sms',
+      keys: { ip: '198.51.100.50' },
+      signals: { deviceId: 'acc-dev', jsOk: true, fillTimeMs: 3000 },
+      userAgent: BROWSER,
+      minLevel: 'captcha' as const,
+      cost: 1,
+    };
+
+    const challenge = await gate.challenge({
+      action: 'send-sms',
+      ip: '198.51.100.50',
+      deviceId: 'acc-dev',
+      accessible: true,
+    });
+    const stored = JSON.parse((await store.get(`challenge:${challenge.id}`)) ?? '{}') as {
+      puzzle: { expected: string };
+    };
+    const powNumber = challenge.pow === undefined ? 0 : (solvePow(challenge.pow) ?? 0);
+    clock.advance(2000);
+
+    // First request succeeds with the accessible solution.
+    const first = await gate.enforce({
+      ...req,
+      solution: { id: challenge.id, powNumber, text: stored.puzzle.expected, input: 'keyboard' },
+    });
+    expect(first.level).toBe('captcha');
+    expect(first.cleared).toBe(false);
+
+    // Second request without a new solution must still require a challenge (no clearance granted).
+    const second = await refusal(gate.enforce(req));
+    expect(second).toMatchObject({ code: 'challenge_required', details: { level: 'captcha' } });
   });
 });

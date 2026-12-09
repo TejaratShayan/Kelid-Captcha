@@ -1,6 +1,7 @@
 import type { Gate } from '../gate.js';
 import { KelidGateError } from '../gate.js';
 import type { Kelid } from '../kelid.js';
+import type { ClientSignals } from '../risk-score.js';
 import {
   KelidError,
   KELID_LEVELS,
@@ -137,4 +138,35 @@ export function clientIp(request: RequestLike, options: { trustProxy?: boolean }
 export function userAgentOf(request: RequestLike): string | undefined {
   const value = request.headers['user-agent'];
   return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Validates untrusted `kelidSignals` from an HTTP request body (trust boundary).
+ * Drops invalid field types or oversized values instead of crashing downstream hashing or scoring.
+ */
+export function parseSignals(raw: unknown): ClientSignals | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const deviceId =
+    typeof obj.deviceId === 'string' && obj.deviceId.length > 0 && obj.deviceId.length <= 128
+      ? obj.deviceId
+      : undefined;
+  const fillTimeMs =
+    typeof obj.fillTimeMs === 'number' &&
+    Number.isFinite(obj.fillTimeMs) &&
+    obj.fillTimeMs >= 0 &&
+    obj.fillTimeMs <= 86_400_000
+      ? obj.fillTimeMs
+      : undefined;
+  const webdriver = typeof obj.webdriver === 'boolean' ? obj.webdriver : undefined;
+  const jsOk = typeof obj.jsOk === 'boolean' ? obj.jsOk : undefined;
+  if (
+    deviceId === undefined &&
+    fillTimeMs === undefined &&
+    webdriver === undefined &&
+    jsOk === undefined
+  ) {
+    return undefined;
+  }
+  return { deviceId, fillTimeMs, webdriver, jsOk };
 }

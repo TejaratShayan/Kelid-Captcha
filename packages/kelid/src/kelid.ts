@@ -427,7 +427,14 @@ export function createKelid(options: KelidOptions): Kelid {
     const proofType = stored.puzzle?.kind === 'accessible' ? undefined : stored.puzzle?.kind;
     return {
       ok: true,
-      proof: mintProof(stored.action, stored.level, proofType, context.bindTo, clock()),
+      proof: mintProof(
+        stored.action,
+        stored.level,
+        proofType,
+        context.bindTo,
+        clock(),
+        stored.puzzle?.kind === 'accessible',
+      ),
     };
   }
 

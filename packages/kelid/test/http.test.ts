@@ -12,6 +12,7 @@ import {
   kelidWeb,
   kelidWebGate,
   memoryStore,
+  parseSignals,
 } from '../src/index.js';
 import type { ExpressRequest, ExpressResponse } from '../src/index.js';
 import { fakeClock, knownPuzzle, SECRET, solve } from './support.js';
@@ -273,5 +274,56 @@ describe('Web Standard (Fetch API) helpers', () => {
     });
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.result.level).toBe('captcha');
+  });
+
+  it('kelidWeb rejects oversized bodies with 413 without buffering the whole stream, and parseSignals sanitizes untrusted input', async () => {
+    const { gate } = setup();
+    const handler = kelidWeb(gate, { maxBodyBytes: 64 });
+
+    // Oversized Content-Length rejected immediately
+    const byHeader = await handler(
+      new Request('https://example.test/kelid/challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': '999999' },
+        body: '{}',
+      }),
+    );
+    expect(byHeader.status).toBe(413);
+
+    // Oversized streamed body without Content-Length stops reading and returns 413
+    const byStream = await handler(
+      new Request('https://example.test/kelid/challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', pad: 'x'.repeat(256) }),
+      }),
+    );
+    expect(byStream.status).toBe(413);
+
+    // parseSignals drops malformed types and oversized deviceId
+    expect(parseSignals(null)).toBeUndefined();
+    expect(parseSignals('not-an-object')).toBeUndefined();
+    expect(
+      parseSignals({
+        deviceId: 12345,
+        fillTimeMs: -50,
+        webdriver: 'yes',
+        jsOk: 1,
+      }),
+    ).toBeUndefined();
+    expect(parseSignals({ deviceId: 'a'.repeat(129), jsOk: true })).toEqual({
+      deviceId: undefined,
+      fillTimeMs: undefined,
+      webdriver: undefined,
+      jsOk: true,
+    });
+    expect(
+      parseSignals({ deviceId: 'dev-1', fillTimeMs: 1200, webdriver: false, jsOk: true }),
+    ).toEqual({
+      deviceId: 'dev-1',
+      fillTimeMs: 1200,
+      webdriver: false,
+      jsOk: true,
+    });
   });
 });

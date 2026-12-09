@@ -6,6 +6,7 @@ import {
   clientIp,
   errorResponse,
   handleChallengeRequest,
+  parseSignals,
   type RequestLike,
   userAgentOf,
 } from './common.js';
@@ -85,7 +86,7 @@ export function kelidFastifyGate(
       request.kelid = await options.gate.enforce({
         action: options.action,
         keys: { ip: clientIp(request, options), ...options.keys?.(request) },
-        signals: options.signals?.(request) ?? (body.kelidSignals as ClientSignals | undefined),
+        signals: options.signals?.(request) ?? parseSignals(body.kelidSignals),
         userAgent: userAgentOf(request),
         solution: options.solution ? options.solution(request) : body.kelid,
         cost: typeof options.cost === 'function' ? options.cost(request) : options.cost,

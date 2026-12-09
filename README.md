@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/%40kelid%2Fweb-~47%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~47 KB" />
+  <img src="https://img.shields.io/badge/coverage-92%25-11803f?style=flat-square" alt="Code coverage 92%" />
   <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
 
