@@ -259,6 +259,11 @@ describe('verify', () => {
     expect(challenge.accessible).toBe(true);
     expect(typeof challenge.prompt).toBe('string');
     expect(challenge.prompt?.length).toBeGreaterThan(5);
+    // English even with locale 'fa': the prompt is read aloud and Persian voices are rare.
+    for (let i = 0; i < 20; i += 1) {
+      const sample = await kelid.challenge({ action: 'login', accessible: true });
+      expect(sample.prompt).toMatch(/^[ -~]+$/);
+    }
     expect(challenge.image).toBeUndefined();
 
     // Read expected normalized answer from the store (never sent to client).

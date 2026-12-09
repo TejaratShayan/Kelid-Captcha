@@ -41,7 +41,7 @@ export interface DemoVerdict {
 }
 
 /** A box activated sooner than this after it was shown is doubtful (the real default). */
-const CHECKBOX_MIN_ELAPSED_MS = 600;
+const CHECKBOX_MIN_ELAPSED_MS = 400;
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -197,8 +197,17 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
         click.x <= box.width &&
         click.y <= box.height;
       if (!sane) return { ok: false, reason: 'wrong-answer', solveMs };
-      if (simulateDoubtful || (solution.elapsedMs ?? 0) < CHECKBOX_MIN_ELAPSED_MS) {
-        return { ok: false, reason: 'escalate', solveMs };
+      // The demo names why (a real gate never tells the client which rule fired).
+      if (simulateDoubtful) {
+        return { ok: false, reason: 'escalate', finding: 'simulated', solveMs };
+      }
+      if ((solution.elapsedMs ?? 0) < CHECKBOX_MIN_ELAPSED_MS) {
+        return {
+          ok: false,
+          reason: 'escalate',
+          finding: `too-fast: clicked ${solution.elapsedMs ?? 0} ms after the box appeared (minimum ${CHECKBOX_MIN_ELAPSED_MS} ms)`,
+          solveMs,
+        };
       }
       return { ok: true, reason: 'ok', solveMs };
     }

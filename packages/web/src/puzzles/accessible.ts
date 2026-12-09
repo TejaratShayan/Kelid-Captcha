@@ -5,7 +5,6 @@ import { el, type PuzzleView } from './common.js';
 export interface AccessibleContext {
   readonly challenge: AccessibleChallenge;
   readonly messages: Messages;
-  readonly locale: string;
   readonly onChange: (answer: AccessibleAnswer | undefined) => void;
   readonly onConfirm: () => void;
 }
@@ -18,7 +17,6 @@ export interface AccessibleContext {
 export function createAccessiblePuzzle({
   challenge,
   messages,
-  locale,
   onChange,
   onConfirm,
 }: AccessibleContext): PuzzleView {
@@ -31,6 +29,10 @@ export function createAccessiblePuzzle({
     'data-testid': 'accessible-prompt',
   });
   promptEl.textContent = challenge.prompt;
+  // The server writes the prompt in English: keep it left to right inside RTL widgets, and let
+  // assistive technology read it with an English voice.
+  promptEl.setAttribute('lang', 'en');
+  promptEl.setAttribute('dir', 'ltr');
 
   const input = el('input', {
     type: 'text',
@@ -62,7 +64,8 @@ export function createAccessiblePuzzle({
       try {
         speech.cancel();
         const utterance = new SpeechSynthesisUtterance(challenge.prompt);
-        utterance.lang = locale;
+        // The prompt is English (see the server): an English voice reads it on every system.
+        utterance.lang = 'en-US';
         speech.speak(utterance);
       } catch {
         // Speech synthesis is optional; ignore browser restrictions.

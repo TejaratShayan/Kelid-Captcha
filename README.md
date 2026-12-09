@@ -300,7 +300,9 @@ slices.
 
 Programmatic API: `element.solution` (the solved object, or `undefined`), `element.signals` (client
 hints for risk scoring), `element.challenge`, `element.reset(reason?)` (a fresh puzzle; pass the
-server's `reason` to show "that was not right" or "timed out"), `element.refresh()` ("another
+server's `reason` to show "that was not right" or "timed out"), `element.confirm()` (your server
+accepted the solution: only then the widget shows "Verified"; until then it says the answer was
+sent, because the browser cannot know whether it was right), `element.refresh()` ("another
 puzzle"), `element.load()`, `element.messages = {...}` (text overrides) and `element.fetch = fn`.
 
 A puzzle stays valid for `ttlSeconds` (default 120). The element fetches a fresh puzzle 5 seconds
@@ -345,8 +347,8 @@ app.post('/submit', express.json(), async (req, res) => {
 });
 ```
 
-With the gate (below) the binding is handled for you. After a refusal call `element.reset(reason)` in
-the browser: `expired` means the answer was never judged (the user did nothing wrong).
+With the gate (below) the binding is handled for you. After your server accepted call
+`element.confirm()`; after a refusal call `element.reset(reason)` in the browser: `expired` means the answer was never judged (the user did nothing wrong).
 
 ## Wiring all layers together
 
@@ -503,7 +505,7 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `store`       | required                             | A `KelidStore`.                                                                                                      |
 | `ttlSeconds`  | `120`                                | Lifetime of a challenge (10 to 3600).                                                                                |
 | `types`       | all except `scale`                   | Puzzle types in rotation. `scale` (one-number answer, ~10% blind guess) is opt-in.                                   |
-| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture (and accessible prompts): `en` or `fa`.                      |
+| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture: `en` or `fa`. Accessible prompts are always English.        |
 | `accessible`  | `false`                              | Opt-in non-visual text/spoken challenge (WCAG) for screen-reader users; see [Accessibility](#accessibility).         |
 | `styleSecret` | from `secret`                        | Per-deployment look (see above).                                                                                     |
 | `pow`         | `{ difficulty: 100000 }`             | Largest secret number (expected work is half). `false` switches proof of work off.                                   |
@@ -611,7 +613,7 @@ suspicious but do not yet deserve a picture. Off by default; when it is off, not
 changes behaviour (`minLevel: 'checkbox'` then asks for a puzzle).
 
 ```ts
-const kelid = createKelid({ secret, store, checkbox: true }); // or { minElapsedMs: 600 }
+const kelid = createKelid({ secret, store, checkbox: true }); // or { minElapsedMs: 400 }
 const gate = createGate({ kelid, risk, store, clearance });
 ```
 
@@ -633,7 +635,7 @@ time longer than the challenge lived or than the server itself measured, a repla
 
 **Escalation instead of failure.** A valid but doubtful answer is not counted as a failure: the gate
 throws `challenge_required` with `level: 'captcha'` (no reason, never which rule fired) and the same
-widget moves on to a puzzle (`element.escalate()`; see below). Doubtful means: clicked within 600 ms,
+widget moves on to a puzzle (`element.escalate()`; see below). Doubtful means: clicked within 400 ms,
 a pointer approach that does not look like a hand (too few samples, constant speed, a ruler line, not
 ending at the click), another network prefix or user agent than the challenge was issued to, an
 untrusted-event signal, attack mode or a degraded store, and a keyboard or touch activation while the
@@ -752,7 +754,7 @@ language on the server with `createKelid({ locale })`.
   and 40 px or larger targets; instructions are plain text, not only part of the picture.
 - Pointer events cover mouse, pen and touch. Keyboard input is marked `input: keyboard` and has a weaker
   trace, which the server accepts under its own rules.
-- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt (in `en` or `fa`) with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring. The gate always rate limits it (5 per 15 minutes per address and per device, even with `challengeLimits: false`) and asks 4x the proof of work, so a bot cannot simply pick it to skip the picture.
+- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt, always in English (it is read aloud, and browsers rarely have a voice for other languages; answers typed with Persian or Arabic digits are accepted), with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring. The gate always rate limits it (5 per 15 minutes per address and per device, even with `challengeLimits: false`) and asks 4x the proof of work, so a bot cannot simply pick it to skip the picture.
 
 ## Browser support
 

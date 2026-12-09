@@ -143,18 +143,34 @@ function abortReason(signal: AbortSignal | undefined): Error {
   return reason instanceof Error ? reason : new DOMException('Aborted', 'AbortError');
 }
 
+/**
+ * Progress of the search, 0..1. The number sits at a random place in the range, so the search
+ * usually ends before the whole range was tried: the progress then jumps to 1.
+ */
+export type ProgressCallback = (fraction: number) => void;
+/** Progress never claims "done" before the number was found. */
+const PROGRESS_BEFORE_FOUND = 0.99;
+/** Hashes a worker tries between two progress reports. */
+const WORKER_CHUNK = 2_000;
+
 /** Main-thread fallback: searches in slices and yields to the event loop between them. */
 export async function solveSliced(
   challenge: PowChallenge,
   signal?: AbortSignal,
   deadlineMs = TIMEOUT_MS,
+  onProgress?: ProgressCallback,
 ): Promise<number> {
   const started = Date.now();
+  const total = challenge.maxNumber + 1;
   for (let from = 0; from <= challenge.maxNumber; from += SLICE) {
     if (signal?.aborted === true) throw abortReason(signal);
     if (Date.now() - started > deadlineMs) throw new PowFailedError('Proof of work timed out');
     const found = searchPow(challenge, from, from + SLICE - 1);
-    if (found !== null) return found;
+    if (found !== null) {
+      onProgress?.(1);
+      return found;
+    }
+    onProgress?.(Math.min(PROGRESS_BEFORE_FOUND, (from + SLICE) / total));
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   throw new PowFailedError('No proof of work solution');
@@ -167,13 +183,20 @@ export async function solveSliced(
  * (strict CSP without `worker-src blob:`, old webviews, tests). Always bounded by a timeout, and
  * every worker is terminated when the caller aborts.
  */
-export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise<number> {
+export function solvePow(
+  challenge: PowChallenge,
+  signal?: AbortSignal,
+  onProgress?: ProgressCallback,
+): Promise<number> {
   if (signal?.aborted === true) return Promise.reject(abortReason(signal));
+  const sliced = (): Promise<number> =>
+    solveSliced(challenge, signal, powDeadlineMs(challenge.maxNumber), onProgress);
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
-    return solveSliced(challenge, signal, powDeadlineMs(challenge.maxNumber));
+    return sliced();
   }
   const count = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
-  const source = `const search=${searchPow.toString()};self.onmessage=(e)=>{const d=e.data;self.postMessage({number:search(d.challenge,d.from,d.to)})};`;
+  // Each worker searches its part in chunks and reports how much it tried after every chunk.
+  const source = `const search=${searchPow.toString()};self.onmessage=(e)=>{const d=e.data;for(let f=d.from;f<=d.to;f+=d.chunk){const t=Math.min(d.to,f+d.chunk-1);const n=search(d.challenge,f,t);if(n!==null){self.postMessage({number:n});return}self.postMessage({tried:t-f+1})}self.postMessage({number:null})};`;
   let url: string | undefined;
   const workers: Worker[] = [];
   try {
@@ -182,7 +205,7 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
   } catch {
     for (const worker of workers) worker.terminate();
     if (url !== undefined) URL.revokeObjectURL(url);
-    return solveSliced(challenge, signal, powDeadlineMs(challenge.maxNumber));
+    return sliced();
   }
   const workerUrl = url;
   return new Promise<number>((resolve, reject) => {
@@ -204,21 +227,37 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
     );
     if (signal?.aborted === true) return onAbort();
     signal?.addEventListener('abort', onAbort, { once: true });
-    const size = Math.ceil((challenge.maxNumber + 1) / count);
+    const total = challenge.maxNumber + 1;
+    const size = Math.ceil(total / count);
+    let tried = 0;
     workers.forEach((worker, index) => {
-      worker.onmessage = (event: MessageEvent<{ number: number | null }>) => {
-        const found = event.data.number;
-        if (found !== null) finish(() => resolve(found));
-        else if ((pending -= 1) === 0) {
+      worker.onmessage = (event: MessageEvent<{ number?: number | null; tried?: number }>) => {
+        if (event.data.tried !== undefined) {
+          tried += event.data.tried;
+          if (!settled) onProgress?.(Math.min(PROGRESS_BEFORE_FOUND, tried / total));
+          return;
+        }
+        const found = event.data.number ?? null;
+        if (found !== null) {
+          finish(() => {
+            onProgress?.(1);
+            resolve(found);
+          });
+        } else if ((pending -= 1) === 0) {
           finish(() => reject(new PowFailedError('No proof of work solution')));
         }
       };
       worker.onerror = () =>
         finish(() => {
           // Strict CSP can block blob: workers asynchronously via error event: fall back to slices.
-          solveSliced(challenge, signal).then(resolve, reject);
+          sliced().then(resolve, reject);
         });
-      worker.postMessage({ challenge, from: index * size, to: (index + 1) * size - 1 });
+      worker.postMessage({
+        challenge,
+        from: index * size,
+        to: Math.min(challenge.maxNumber, (index + 1) * size - 1),
+        chunk: WORKER_CHUNK,
+      });
     });
   });
 }

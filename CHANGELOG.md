@@ -16,6 +16,20 @@ Security hardening after a full review (puzzles, trace check, gate, web client).
   the claimed angle or scale; replay detection covers keyboard traces.
 - Puzzles: tighter rotate, ring and scale tolerances; keypath and gobang no longer leak the answer
   through colour or stacking order.
+- Checkbox: a progress ring and percentage (localized digits, visual only) show the proof of
+  work while it runs, filling over at least 0.9 s so a fast proof does not flicker (never ahead of
+  the real progress, never blocking a click, no sweep with reduced motion); `solvePow` takes an
+  optional `onProgress` callback.
+- Accessible challenge: the prompt is always English (it is read aloud; Persian had no voice on
+  most systems) and shown left to right with `lang="en"`; Persian and Arabic digits in answers
+  are still accepted.
+- Checkbox: the pointer approach is recorded on the whole page (last 2 s, relative to the box,
+  within the coordinates the server accepts), not only over the widget, and the default
+  `minElapsedMs` is 400 ms. Before, a quick, natural click from just outside the widget was
+  always escalated to a puzzle.
+- Web: after solving, the widget says the answer was sent instead of "Verified"; it shows
+  "Verified" only after `element.confirm()`, called when your server accepted the solution (before,
+  a wrong answer briefly showed "Verified" and was then refused).
 - Web: validated challenge responses, CSP-safe constructable stylesheets, more automation probes,
   `isTrusted` on more events, proof-of-work deadline scales with difficulty.
 - Checkbox level (opt-in, `createKelid({ checkbox: true })`): an "I'm not a robot" box between `pow`

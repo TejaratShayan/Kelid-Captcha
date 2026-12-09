@@ -71,9 +71,10 @@
           await captcha.escalate();
           return;
         }
-        // The solution is single use: ask for a fresh challenge (the box again after a puzzle),
-        // with the matching note on failure.
-        await captcha.reset(result.ok ? undefined : result.reason);
+        // Only the server's yes makes the widget say "Verified". On a refusal the solution is used
+        // up: load a fresh challenge with the matching note.
+        if (result.ok) captcha.confirm();
+        else await captcha.reset(result.reason);
       });
 
       document.getElementById('lang').addEventListener('click', () => {

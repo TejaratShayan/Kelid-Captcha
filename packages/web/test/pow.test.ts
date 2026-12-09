@@ -39,6 +39,18 @@ describe('proof of work (browser solver)', () => {
     expect(standalone(challenge, 0, 5000)).toBe(1234);
   });
 
+  it('reports progress that only grows, stays below 1 until found, and ends at 1', async () => {
+    const seen: number[] = [];
+    expect(
+      await solveSliced(make('progress', 95_000, 100_000), undefined, 30_000, (f) => seen.push(f)),
+    ).toBe(95_000);
+    expect(seen.length).toBeGreaterThan(2);
+    for (let i = 1; i < seen.length; i += 1)
+      expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1] ?? 0);
+    expect(seen.slice(0, -1).every((f) => f < 1)).toBe(true);
+    expect(seen.at(-1)).toBe(1);
+  });
+
   it('solves in slices on the main thread when there is no worker, and respects abort', async () => {
     const challenge = make('sliced', 45_000, 50_000);
     expect(await solveSliced(challenge)).toBe(45_000);

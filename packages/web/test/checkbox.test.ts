@@ -109,6 +109,65 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(element.challenge?.level).toBe('checkbox');
   });
 
+  it('shows the proof-of-work progress as a ring and a visual-only percentage', async () => {
+    const element = await mount(server());
+    await settle(() => control(element) !== null);
+    const percent = q(element, '[data-testid="checkbox-progress"]') as HTMLElement;
+    // Visual only: a live region reading out every percent would drown the status.
+    expect(percent.getAttribute('aria-hidden')).toBe('true');
+    // The small test difficulty finishes at once: the ring and percentage are gone.
+    await settle(() => !control(element).hasAttribute('data-working'));
+    expect(percent.textContent).toBe('');
+  });
+
+  it('formats the percentage in the widget language and hides it once done', async () => {
+    const { createCheckbox } = await import('../src/puzzles/checkbox.js');
+    const { resolveMessages } = await import('../src/i18n.js');
+    // With reduced motion the ring shows the real progress at once (no sweep).
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      ({ matches: query.includes('reduce'), media: query }) as MediaQueryList) as typeof matchMedia;
+    for (const [locale, expected] of [
+      ['en', '42%'],
+      ['fa', new Intl.NumberFormat('fa', { style: 'percent' }).format(0.42)],
+    ] as const) {
+      const view = createCheckbox({
+        messages: resolveMessages(locale),
+        locale,
+        host: document.body,
+        onActivate: () => undefined,
+      });
+      const percent = view.element.querySelector('[data-testid="checkbox-progress"]');
+      view.setProgress?.(0.42);
+      expect(percent?.textContent).toBe(expected);
+      view.setProgress?.(1);
+      expect(percent?.textContent).toBe('');
+      view.destroy();
+    }
+    window.matchMedia = original;
+  });
+
+  it('sweeps the ring smoothly even when the proof of work ends at once', async () => {
+    const { createCheckbox } = await import('../src/puzzles/checkbox.js');
+    const { resolveMessages } = await import('../src/i18n.js');
+    const view = createCheckbox({
+      messages: resolveMessages('en'),
+      locale: 'en',
+      host: document.body,
+      onActivate: () => undefined,
+    });
+    const percent = view.element.querySelector('[data-testid="checkbox-progress"]');
+    view.setProgress?.(1);
+    // Not 100% in one frame: it fills over a short moment, then disappears.
+    await sleep(300);
+    const midway = percent?.textContent ?? '';
+    expect(midway).toMatch(/^\d+%$/);
+    expect(Number.parseInt(midway, 10)).toBeLessThan(100);
+    await sleep(900);
+    expect(percent?.textContent).toBe('');
+    view.destroy();
+  });
+
   it('is localized in every built-in language, right to left where needed', async () => {
     registerAllLocales();
     const labels = [MESSAGES.en, MESSAGES.fa, ...Object.values(EXTRA_LOCALES)].map(
@@ -153,8 +212,13 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(element.solution).toEqual(solution);
 
     expect(control(element).getAttribute('aria-checked')).toBe('true');
-    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe('Verified');
+    // Sent, not "Verified": only the server knows whether the answer passes.
+    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe(
+      'Answer sent, waiting for the check',
+    );
     expect(q(element, '[data-testid="puzzle-checkbox"]')?.hidden).toBe(false);
+    element.confirm();
+    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe('Verified');
 
     const verdict = await srv.kelid.verify(solution, {
       action: 'login',
@@ -231,22 +295,64 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(verdict.ok).toBe(true);
   });
 
-  it('caps the recorded approach', async () => {
+  it('caps the recorded approach to the most recent moves', async () => {
     const element = await mount(server());
     await settle(() => control(element) !== null);
     const solved = solvedOnce(element);
     for (let i = 0; i < 1500; i += 1) {
       element.dispatchEvent(
         withTime(
-          new PointerEvent('pointermove', { clientX: i % 90, clientY: 5, pointerType: 'mouse' }),
+          new PointerEvent('pointermove', {
+            clientX: i % 90,
+            clientY: 5,
+            pointerType: 'mouse',
+            bubbles: true,
+            composed: true,
+          }),
           100 + i,
         ),
       );
     }
     control(element).dispatchEvent(
-      withTime(new MouseEvent('click', { detail: 1, bubbles: true }), 5000),
+      withTime(new MouseEvent('click', { detail: 1, bubbles: true }), 1700),
     );
-    expect((await solved).trace?.length).toBeLessThanOrEqual(400);
+    const trace = (await solved).trace ?? [];
+    // At most 200 moves plus the click, and they are the latest ones (ending at t = 1599).
+    expect(trace.length).toBeLessThanOrEqual(201);
+    expect(trace.length).toBeGreaterThan(100);
+  });
+
+  it('records the approach outside the widget and keeps only the last 2 seconds', async () => {
+    const element = await mount(server());
+    await settle(() => control(element) !== null);
+    const solved = solvedOnce(element);
+    const move = (x: number, y: number, time: number) =>
+      document.body.dispatchEvent(
+        withTime(
+          new PointerEvent('pointermove', {
+            clientX: x,
+            clientY: y,
+            pointerType: 'mouse',
+            bubbles: true,
+          }),
+          time,
+        ),
+      );
+    // An old move, more than 2 s before the click, and one too far away for the server: dropped.
+    move(900, 900, 1000);
+    move(-1500, 10, 3990);
+    // The approach from far outside the widget (it starts at x = 500, the box is at the origin).
+    for (let i = 0; i < 20; i += 1) move(500 - i * 24, 300 - i * 14, 4000 + i * 30);
+    control(element).dispatchEvent(
+      withTime(
+        new MouseEvent('click', { clientX: 20, clientY: 20, detail: 1, bubbles: true }),
+        4620,
+      ),
+    );
+    const trace = (await solved).trace ?? [];
+    expect(trace.length).toBe(21);
+    expect(trace[0]?.x).toBe(500);
+    expect(trace.some((sample) => sample.x === 900)).toBe(false);
   });
 
   it('reports a touch tap as touch without an approach, and a screen reader click as keyboard', async () => {

@@ -579,6 +579,15 @@ describe('gate: the checkbox level', () => {
       expect((await escalationOf(w, req, pointerAnswer())).details.level).toBe('captcha');
     });
 
+    it('escalates a webdriver signal on a minLevel checkbox route', async () => {
+      const w = world();
+      const req = w.request({
+        minLevel: 'checkbox',
+        signals: { deviceId: 'dev-alice', jsOk: true, fillTimeMs: 4000, webdriver: true },
+      });
+      expect((await escalationOf(w, req, pointerAnswer())).details.level).toBe('captcha');
+    });
+
     it('escalates while the deployment is under attack', async () => {
       const w = world({ risk: { attackMode: { failuresThreshold: 2, scoreBoost: 1 } } });
       const req = w.request({ minLevel: 'checkbox' });

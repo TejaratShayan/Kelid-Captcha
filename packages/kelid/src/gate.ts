@@ -436,6 +436,7 @@ export function createGate(options: GateOptions): Gate {
         const { threshold, assistedMargin } = risk.config.checkbox;
         if (
           request.signals?.untrusted === true ||
+          request.signals?.webdriver === true ||
           assessment.degraded ||
           assessment.underAttack ||
           (verdict.proof.input !== 'pointer' && assessment.score >= threshold + assistedMargin)

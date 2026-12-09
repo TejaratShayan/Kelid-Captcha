@@ -96,6 +96,8 @@
           await captcha.reset(json.reason);
         } else {
           pending = null;
+          // Only the server's yes makes the widget say "Verified".
+          if (response.ok) captcha.confirm();
         }
         return json;
       }
