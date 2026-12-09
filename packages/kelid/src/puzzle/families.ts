@@ -692,6 +692,221 @@ const stainedGlass: Painter = (raster, rng, palette) => {
   }
 };
 
+/** Polar twilight sky with glowing aurora ribbons, twinkling stars, and snow-dusted pines. */
+const aurora: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const skyTop = darker(palette[0]!, 0.65);
+  const skyBot = darker(palette[1]!, 0.45);
+  const horizon = height * rng.between(0.62, 0.72);
+  fillRows(raster, 0, horizon, (t) => mix(skyTop, skyBot, t));
+  // Twinkling stars in upper sky.
+  for (let i = 0; i < 45; i += 1) {
+    disc(
+      raster,
+      rng.between(4, width - 4),
+      rng.between(4, horizon - 10),
+      rng.between(0.7, 1.6),
+      WHITE,
+      rng.between(0.25, 0.75),
+    );
+  }
+  // Flowing northern-lights curtain ribbons.
+  const ribbonColors: Rgb[] = [lighter(palette[2]!, 0.25), lighter(palette[3] ?? palette[0]!, 0.3)];
+  for (let r = 0; r < 2; r += 1) {
+    const col = ribbonColors[r]!;
+    const baseY = horizon * rng.between(0.25, 0.58);
+    const freq = rng.between(0.012, 0.022);
+    const phase = rng.between(0, Math.PI * 2);
+    const amp = rng.between(14, 28);
+    for (let x = 0; x < width; x += 6) {
+      const y = baseY + amp * Math.sin(x * freq + phase);
+      const h = rng.between(26, 48);
+      drawLine(
+        raster,
+        { x, y: y - h * 0.5 },
+        { x, y: y + h * 0.5 },
+        7,
+        col,
+        rng.between(0.14, 0.3),
+      );
+    }
+  }
+  // Dark ridge & snow reflection below.
+  ridge(raster, rng, horizon, 14, darker(palette[0]!, 0.72), 4);
+  const ground = mix(darker(palette[1]!, 0.55), WHITE, 0.2);
+  fillRows(raster, horizon + 12, height, (t) => mix(ground, darker(ground, 0.35), t));
+  for (let i = 0; i < 10; i += 1) {
+    const tx = rng.between(10, width - 10);
+    const ty = horizon + rng.between(4, 16);
+    const th = rng.between(18, 34);
+    drawPolygons(
+      raster,
+      [
+        [
+          { x: tx - th * 0.3, y: ty },
+          { x: tx, y: ty - th },
+          { x: tx + th * 0.3, y: ty },
+        ],
+      ],
+      darker(palette[0]!, 0.78),
+    );
+  }
+};
+
+/** Golden-hour sunset over layered island silhouettes and shimmering water. */
+const archipelago: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const horizon = height * rng.between(0.46, 0.56);
+  const skyTop = palette[0]!;
+  const skyBot = lighter(palette[1]!, 0.32);
+  fillRows(raster, 0, horizon, (t) => mix(skyTop, skyBot, t));
+  const sunX = rng.between(width * 0.25, width * 0.75);
+  const sunY = horizon - rng.between(18, 42);
+  const sunR = rng.between(16, 26);
+  disc(raster, sunX, sunY, sunR * 1.9, lighter(skyBot, 0.25), 0.22);
+  disc(raster, sunX, sunY, sunR, [255, 244, 200], 0.92);
+  // Distant & near island silhouettes.
+  for (let layer = 0; layer < 2; layer += 1) {
+    const islandColor = darker(palette[2 + layer] ?? palette[0]!, 0.35 + layer * 0.2);
+    for (let i = 0; i < 2; i += 1) {
+      const cx = rng.between(width * 0.12, width * 0.88);
+      const span = rng.between(48, 95);
+      const peak = rng.between(22, 46) * (layer === 0 ? 1 : 0.7);
+      const pts: Point[] = [];
+      for (let s = 0; s <= 16; s += 1) {
+        const u = s / 16;
+        const x = cx - span + u * span * 2;
+        const y = horizon + 2 - peak * Math.sin(u * Math.PI) ** 1.3;
+        pts.push({ x, y });
+      }
+      pts.push({ x: cx + span, y: horizon + 4 }, { x: cx - span, y: horizon + 4 });
+      drawPolygons(raster, [pts], islandColor);
+    }
+  }
+  // Shimmering ocean below horizon + sun reflection column.
+  const seaTop = mix(palette[2]!, skyBot, 0.35);
+  const seaBot = darker(palette[2]!, 0.45);
+  fillRows(raster, horizon, height, (t) => mix(seaTop, seaBot, t));
+  for (let i = 0; i < 16; i += 1) {
+    const t = i / 16;
+    const y = horizon + 4 + t ** 1.25 * (height - horizon - 8);
+    const half = (1 - t * 0.5) * rng.between(14, 34);
+    drawLine(raster, { x: sunX - half, y }, { x: sunX + half, y }, 2.2, [255, 240, 195], 0.42);
+  }
+  for (let i = 0; i < 18; i += 1) {
+    const y = rng.between(horizon + 6, height - 4);
+    const x = rng.between(8, width - 48);
+    drawLine(raster, { x, y }, { x: x + rng.between(16, 44), y }, 1.2, WHITE, 0.22);
+  }
+};
+
+/** Layered terracotta sandstone mesas and striated canyon cliffs with a winding floor. */
+const canyon: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const skyTop = lighter(palette[0]!, 0.2);
+  const skyBot = lighter(palette[1]!, 0.38);
+  const horizon = height * rng.between(0.36, 0.46);
+  fillRows(raster, 0, horizon, (t) => mix(skyTop, skyBot, t));
+  cloud(raster, rng, rng.between(40, width - 40), horizon * 0.35, 28, 0.35);
+  // Three receding flat-topped mesas.
+  for (let layer = 0; layer < 3; layer += 1) {
+    const yTop = horizon + layer * height * 0.14;
+    const col = darker(palette[(layer + 1) % palette.length]!, layer * 0.16);
+    const pts: Point[] = [{ x: 0, y: height }];
+    let x = 0;
+    while (x <= width + 20) {
+      const plateauW = rng.between(32, 74);
+      const stepH = rng.between(-18, 22);
+      pts.push({ x, y: yTop + stepH });
+      pts.push({ x: x + plateauW, y: yTop + stepH });
+      x += plateauW + rng.between(12, 26);
+    }
+    pts.push({ x: width + 20, y: height });
+    drawPolygons(raster, [pts], col);
+    // Horizontal rock strata lines.
+    for (let s = 0; s < 3; s += 1) {
+      const sy = yTop + 14 + s * 11;
+      drawLine(raster, { x: 0, y: sy }, { x: width, y: sy }, 1.4, lighter(col, 0.22), 0.26);
+    }
+  }
+};
+
+/** Geometric Persian/girih-inspired 8-point star-and-cross ceramic tilework. */
+const persianTile: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const grout: Rgb = darker(palette[0]!, 0.55);
+  raster.fill(grout);
+  const step = rng.int(44, 58);
+  const starR = step * 0.44;
+  const innerR = starR * 0.52;
+  const starPts = (cx: number, cy: number): Point[] =>
+    Array.from({ length: 16 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2;
+      const r = i % 2 === 0 ? starR : innerR;
+      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+    });
+  for (let y = -step / 2; y <= height + step; y += step) {
+    for (let x = -step / 2; x <= width + step; x += step) {
+      // Cross/diamond background tile.
+      const bgCol = rng.pick(palette);
+      drawPolygons(
+        raster,
+        [
+          [
+            { x, y: y - step * 0.48 },
+            { x: x + step * 0.48, y },
+            { x, y: y + step * 0.48 },
+            { x: x - step * 0.48, y },
+          ],
+        ],
+        darker(bgCol, 0.12),
+      );
+      // 8-point ceramic star medallion.
+      const starCol = rng.pick(palette);
+      drawPolygons(raster, [starPts(x, y)], lighter(starCol, 0.14));
+      disc(raster, x, y, innerR * 0.48, lighter(rng.pick(palette), 0.3), 0.9);
+    }
+  }
+};
+
+/** Warm twilight sky filled with glowing floating paper lanterns at varying depths. */
+const lanterns: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const top = darker(palette[0]!, 0.62);
+  const bot = darker(palette[1]!, 0.32);
+  fillRows(raster, 0, height, (t) => mix(top, bot, t));
+  const count = rng.int(12, 18);
+  const items = Array.from({ length: count }, () => ({
+    x: rng.between(14, width - 14),
+    y: rng.between(14, height - 14),
+    size: rng.between(9, 24),
+    color: lighter(rng.pick(palette), 0.25),
+  })).sort((a, b) => a.size - b.size);
+  for (const item of items) {
+    // Soft outer glow.
+    disc(raster, item.x, item.y, item.size * 1.9, [255, 224, 150], 0.16);
+    // Lantern body (tapered rounded polygon).
+    const w = item.size * 0.65;
+    const h = item.size * 0.85;
+    drawPolygons(
+      raster,
+      [
+        [
+          { x: item.x - w * 0.7, y: item.y - h },
+          { x: item.x + w * 0.7, y: item.y - h },
+          { x: item.x + w, y: item.y - h * 0.15 },
+          { x: item.x + w * 0.62, y: item.y + h },
+          { x: item.x - w * 0.62, y: item.y + h },
+          { x: item.x - w, y: item.y - h * 0.15 },
+        ],
+      ],
+      item.color,
+    );
+    // Bright flame core at bottom of lantern.
+    disc(raster, item.x, item.y + h * 0.35, item.size * 0.32, [255, 248, 210], 0.9);
+  }
+};
+
 export const SCENE_FAMILIES = [
   'blobs',
   'mosaic',
@@ -706,6 +921,11 @@ export const SCENE_FAMILIES = [
   'textile',
   'mountains',
   'stainedGlass',
+  'aurora',
+  'archipelago',
+  'canyon',
+  'persianTile',
+  'lanterns',
 ] as const;
 export type SceneFamily = (typeof SCENE_FAMILIES)[number];
 
@@ -718,6 +938,9 @@ export const STRUCTURED_FAMILIES: readonly SceneFamily[] = [
   'skyline',
   'water',
   'mountains',
+  'aurora',
+  'archipelago',
+  'canyon',
 ];
 
 export const PAINTERS: Record<SceneFamily, Painter> = {
@@ -734,4 +957,9 @@ export const PAINTERS: Record<SceneFamily, Painter> = {
   textile,
   mountains,
   stainedGlass,
+  aurora,
+  archipelago,
+  canyon,
+  persianTile,
+  lanterns,
 };

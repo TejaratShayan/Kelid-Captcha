@@ -40,7 +40,7 @@ scoring** that decide when a user has to solve anything at all.
 </div>
 
 - Zero runtime dependencies on the server (Node 20+, ESM, full TypeScript types).
-- Six puzzle types drawn as raster PNGs on the server: slider, rotate, ordered icons, swap, pair, shadow.
+- Six puzzle types drawn as raster PNGs on the server across **18 procedural scene families**, **8 upright rotate scenes**, and **40 distinct icon glyphs**: slider, rotate, ordered icons, swap, pair, shadow.
 - Single use, atomic: a challenge can be redeemed once, even under parallel requests.
 - Proof of work in an inline Web Worker, a motion check, a per-deployment look, risk-based escalation.
 - Pointer, touch, keyboard and screen-reader paths for every puzzle; Persian and English; RTL.
@@ -271,15 +271,16 @@ included); the proof-of-work worker is inline (a Blob), so no second file has to
 strict CSP, allow `worker-src blob:`; without it the proof of work runs on the main thread in short
 slices.
 
-| Attribute  | Meaning                                                                                      |
-| ---------- | -------------------------------------------------------------------------------------------- |
-| `endpoint` | Challenge URL. Default `/kelid/challenge`.                                                   |
-| `action`   | What the challenge is for; must match the server's `action`. Default `default`.              |
-| `locale`   | `fa` or `en`. Default: the page language, else `en`.                                         |
-| `theme`    | `light`, `dark` or `auto` (follows the system; the default).                                 |
-| `level`    | `captcha` (default) or `pow` (invisible: proof of work only).                                |
-| `field`    | Name of a hidden `<input>` that mirrors the solution as JSON, for plain forms.               |
-| `manual`   | Do not load on connect; call `element.load()` (e.g. only when the server asks for a puzzle). |
+| Attribute    | Meaning                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `endpoint`   | Challenge URL. Default `/kelid/challenge`.                                                                   |
+| `action`     | What the challenge is for; must match the server's `action`. Default `default`.                              |
+| `locale`     | `fa` or `en`. Default: the page language, else `en`.                                                         |
+| `theme`      | `light`, `dark` or `auto` (follows the system; the default).                                                 |
+| `level`      | `captcha` (default) or `pow` (invisible: proof of work only).                                                |
+| `field`      | Name of a hidden `<input>` that mirrors the solution as JSON, for plain forms.                               |
+| `manual`     | Do not load on connect; call `element.load()` (e.g. only when the server asks for a puzzle).                 |
+| `accessible` | Show the toggle for the opt-in non-visual text/spoken challenge (requires `accessible: true` on the server). |
 
 | Events (bubble, composed) | `detail`                                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |

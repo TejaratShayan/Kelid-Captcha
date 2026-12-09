@@ -356,4 +356,266 @@ export const alpine: UprightScene = (scene, rng) => {
   scene.addClouds(rng, 10, 18);
 };
 
-export const UPRIGHT_SCENES: readonly UprightScene[] = [seaside, desert, town, alpine];
+/** Rolling green hills below a cloudy sky with upright colorful hot-air balloons. */
+export const hotAirBalloons: UprightScene = (scene, rng) => {
+  const { width, height } = scene;
+  const hue = rng.between(190, 235);
+  const [top, bottom] = skyColors(rng, hue);
+  const horizon = height * rng.between(0.62, 0.7);
+  fillRows(scene, 0, horizon + 12, (t) => mix(top, bottom, t));
+  // Soft rolling hills at the bottom.
+  for (let layer = 0; layer < 2; layer += 1) {
+    const hillCol = hsl(rng.between(95, 138), 0.45, 0.34 - layer * 0.09);
+    const pts: Point[] = [];
+    const phase = rng.between(0, 6.28);
+    for (let x = 0; x <= width; x += 8) {
+      pts.push({ x, y: horizon + layer * 22 + 12 * Math.sin(x * 0.022 + phase) });
+    }
+    pts.push({ x: width, y: height }, { x: 0, y: height });
+    drawPolygons(scene, [pts], hillCol);
+  }
+  // 2–3 upright hot-air balloons with hanging baskets.
+  const count = rng.int(2, 3);
+  for (let i = 0; i < count; i += 1) {
+    const cx = width * (0.24 + (i * 0.52) / Math.max(1, count - 1)) + rng.between(-14, 14);
+    const cy = rng.between(height * 0.24, height * 0.44);
+    const r = rng.between(20, 30);
+    const mainCol = hsl(rng.between(0, 360), 0.72, 0.52);
+    const stripeCol = lighter(mainCol, 0.38);
+    // Hanging basket + ropes.
+    const basketY = cy + r * 1.45;
+    drawLine(
+      scene,
+      { x: cx - r * 0.32, y: cy + r * 0.85 },
+      { x: cx - 5, y: basketY },
+      1.3,
+      [70, 52, 36],
+      0.9,
+    );
+    drawLine(
+      scene,
+      { x: cx + r * 0.32, y: cy + r * 0.85 },
+      { x: cx + 5, y: basketY },
+      1.3,
+      [70, 52, 36],
+      0.9,
+    );
+    rect(scene, cx - 7, basketY, 14, 10, [132, 86, 46]);
+    // Balloon envelope + center vertical stripe.
+    disc(scene, cx, cy, r, mainCol, 1);
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: cx - r * 0.48, y: cy + r * 0.72 },
+          { x: cx + r * 0.48, y: cy + r * 0.72 },
+          { x: cx + r * 0.3, y: cy + r * 1.02 },
+          { x: cx - r * 0.3, y: cy + r * 1.02 },
+        ],
+      ],
+      darker(mainCol, 0.15),
+    );
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: cx, y: cy - r },
+          { x: cx + r * 0.34, y: cy },
+          { x: cx, y: cy + r },
+          { x: cx - r * 0.34, y: cy },
+        ],
+      ],
+      stripeCol,
+    );
+  }
+  scene.addClouds(rng, 8, 16);
+};
+
+/** Golden meadow with an upright windmill and four lattice sails on a gentle hill. */
+export const windmill: UprightScene = (scene, rng) => {
+  const { width, height } = scene;
+  const hue = rng.between(195, 240);
+  const [top, bottom] = skyColors(rng, hue);
+  const horizon = height * rng.between(0.58, 0.66);
+  fillRows(scene, 0, horizon, (t) => mix(top, bottom, t));
+  disc(
+    scene,
+    rng.between(48, width - 48),
+    rng.between(32, horizon * 0.5),
+    18,
+    [255, 240, 175],
+    0.95,
+  );
+  // Golden-green field below horizon.
+  const fieldTop = hsl(rng.between(65, 95), 0.5, 0.42);
+  const fieldBot = hsl(rng.between(50, 80), 0.45, 0.28);
+  fillRows(scene, horizon, height, (t) => mix(fieldTop, fieldBot, t));
+  // Windmill tower standing upright.
+  const mx = width * rng.between(0.42, 0.58);
+  const base = height * 0.84;
+  const towerH = rng.between(92, 112);
+  drawPolygons(
+    scene,
+    [
+      [
+        { x: mx - 24, y: base },
+        { x: mx + 24, y: base },
+        { x: mx + 14, y: base - towerH },
+        { x: mx - 14, y: base - towerH },
+      ],
+    ],
+    [224, 214, 198],
+  );
+  // Conical roof + wooden door.
+  drawPolygons(
+    scene,
+    [
+      [
+        { x: mx - 18, y: base - towerH },
+        { x: mx + 18, y: base - towerH },
+        { x: mx, y: base - towerH - 22 },
+      ],
+    ],
+    [138, 62, 48],
+  );
+  rect(scene, mx - 7, base - 22, 14, 22, [88, 56, 36]);
+  // Four angled windmill sails.
+  const hubY = base - towerH + 6;
+  const sailLen = 58;
+  const startAngle = rng.between(0.3, 0.9);
+  for (let i = 0; i < 4; i += 1) {
+    const a = startAngle + (i * Math.PI) / 2;
+    const ex = mx + Math.cos(a) * sailLen;
+    const ey = hubY + Math.sin(a) * sailLen;
+    const px = -Math.sin(a) * 10;
+    const py = Math.cos(a) * 10;
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: mx + Math.cos(a) * 14, y: hubY + Math.sin(a) * 14 },
+          { x: ex, y: ey },
+          { x: ex + px, y: ey + py },
+          { x: mx + Math.cos(a) * 14 + px, y: hubY + Math.sin(a) * 14 + py },
+        ],
+      ],
+      [240, 232, 212],
+    );
+    drawLine(scene, { x: mx, y: hubY }, { x: ex, y: ey }, 3, [76, 52, 34], 1);
+  }
+  disc(scene, mx, hubY, 5, [60, 44, 30], 1);
+  scene.addClouds(rng, 10, 18);
+};
+
+/** Arched suspension bridge with upright towers spanning across a shimmering river. */
+export const bridge: UprightScene = (scene, rng) => {
+  const { width, height } = scene;
+  const hue = rng.between(195, 250);
+  const [top, bottom] = skyColors(rng, hue);
+  const waterY = height * rng.between(0.62, 0.7);
+  fillRows(scene, 0, waterY, (t) => mix(top, bottom, t));
+  const waterCol = hsl(hue + 5, 0.5, 0.28);
+  fillRows(scene, waterY, height, (t) => mix(waterCol, darker(waterCol, 0.45), t));
+  for (let i = 0; i < 14; i += 1) {
+    const y = rng.between(waterY + 6, height - 6);
+    const x = rng.between(10, width - 50);
+    drawLine(scene, { x, y }, { x: x + rng.between(20, 48), y }, 1.4, WHITE, 0.24);
+  }
+  // Bridge deck and twin upright towers.
+  const deckY = waterY - 22;
+  const steel: Rgb = rng.chance(0.5) ? [196, 62, 48] : [64, 78, 96];
+  const t1 = width * 0.28;
+  const t2 = width * 0.72;
+  const towerTop = deckY - rng.between(68, 86);
+  // Suspension cables curving down from tower tops.
+  const drawCable = (x0: number, y0: number, x1: number, y1: number, sag: number) => {
+    let prev: Point | undefined;
+    for (let s = 0; s <= 14; s += 1) {
+      const u = s / 14;
+      const p = {
+        x: x0 + (x1 - x0) * u,
+        y: y0 + (y1 - y0) * u + sag * 4 * u * (1 - u),
+      };
+      if (prev !== undefined) drawLine(scene, prev, p, 2.2, steel, 0.95);
+      prev = p;
+    }
+  };
+  drawCable(0, deckY, t1, towerTop, 12);
+  drawCable(t1, towerTop, t2, towerTop, deckY - towerTop - 10);
+  drawCable(t2, towerTop, width, deckY, 12);
+  // Vertical suspenders.
+  for (let x = t1 + 14; x < t2; x += 14) {
+    const u = (x - t1) / (t2 - t1);
+    const cy = towerTop + (deckY - towerTop - 10) * 4 * u * (1 - u);
+    drawLine(scene, { x, y: cy }, { x, y: deckY }, 1.2, lighter(steel, 0.2), 0.75);
+  }
+  // Twin towers + cross-braces + road deck.
+  for (const tx of [t1, t2]) {
+    rect(scene, tx - 6, towerTop, 12, waterY - towerTop + 8, steel);
+    rect(scene, tx - 10, towerTop + 14, 20, 5, darker(steel, 0.15));
+    rect(scene, tx - 10, towerTop + 34, 20, 5, darker(steel, 0.15));
+  }
+  rect(scene, 0, deckY, width, 8, darker(steel, 0.22));
+  scene.addClouds(rng, 8, 16);
+};
+
+/** Spring sky, grassy hill, upright vermilion torii gate, and pink cherry-blossom canopy. */
+export const sakura: UprightScene = (scene, rng) => {
+  const { width, height } = scene;
+  const hue = rng.between(200, 240);
+  const [top, bottom] = skyColors(rng, hue);
+  const horizon = height * rng.between(0.62, 0.7);
+  fillRows(scene, 0, horizon, (t) => mix(top, bottom, t));
+  // Grassy hill below.
+  const hillPts: Point[] = [];
+  for (let x = 0; x <= width; x += 8) {
+    hillPts.push({ x, y: horizon + 10 * Math.sin(x * 0.018) });
+  }
+  hillPts.push({ x: width, y: height }, { x: 0, y: height });
+  drawPolygons(scene, [hillPts], hsl(112, 0.42, 0.3));
+  // Upright vermilion torii gate centered on the hill.
+  const gx = width * rng.between(0.45, 0.56);
+  const base = height * 0.82;
+  const gateH = rng.between(74, 92);
+  const vermilion: Rgb = [204, 48, 42];
+  rect(scene, gx - 26, base - gateH, 8, gateH, vermilion);
+  rect(scene, gx + 18, base - gateH, 8, gateH, vermilion);
+  rect(scene, gx - 34, base - gateH + 14, 68, 7, vermilion);
+  drawPolygons(
+    scene,
+    [
+      [
+        { x: gx - 42, y: base - gateH - 6 },
+        { x: gx + 42, y: base - gateH - 6 },
+        { x: gx + 36, y: base - gateH + 4 },
+        { x: gx - 36, y: base - gateH + 4 },
+      ],
+    ],
+    [42, 36, 40],
+  );
+  // Cherry blossom tree trunk + pink canopy on one side.
+  const tx = gx < width * 0.5 ? width * 0.8 : width * 0.2;
+  rect(scene, tx - 5, base - 64, 10, 64, [82, 54, 42]);
+  for (let i = 0; i < 9; i += 1) {
+    disc(
+      scene,
+      tx + rng.between(-32, 32),
+      base - 74 + rng.between(-24, 14),
+      rng.between(14, 24),
+      i % 2 === 0 ? [248, 178, 202] : [255, 212, 226],
+      0.92,
+    );
+  }
+  scene.addClouds(rng, 8, 16);
+};
+
+export const UPRIGHT_SCENES: readonly UprightScene[] = [
+  seaside,
+  desert,
+  town,
+  alpine,
+  hotAirBalloons,
+  windmill,
+  bridge,
+  sakura,
+];
