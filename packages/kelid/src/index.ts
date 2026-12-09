@@ -25,6 +25,9 @@ export {
   deriveStyle,
   type StyleProfile,
 } from './puzzle/style.js';
+export { registerPromptLocale, type PromptLocale, type PromptSpec } from './puzzle/icons.js';
+export { registerPromptGlyphs } from './puzzle/text.js';
+export type { PromptGlyph } from './puzzle/prompt-glyphs.js';
 export type { Painter } from './puzzle/families.js';
 export type { PuzzleRenderer } from './puzzle/puzzle-generator.js';
 export type { GeneratedPuzzle, PuzzleAnswer } from './puzzle/types.js';

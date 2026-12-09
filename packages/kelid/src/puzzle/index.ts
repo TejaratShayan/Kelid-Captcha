@@ -7,7 +7,14 @@ export {
   type SceneFamily,
 } from './families.js';
 export { drawIcon, iconColor, type Icon } from './glyph.js';
-export { generateIcons, type PromptLocale } from './icons.js';
+export {
+  generateIcons,
+  registerPromptLocale,
+  type PromptLocale,
+  type PromptSpec,
+} from './icons.js';
+export { registerPromptGlyphs } from './text.js';
+export type { PromptGlyph } from './prompt-glyphs.js';
 export { scatter, type Spot } from './layout.js';
 export { generatePair } from './pair.js';
 export { encodeIndexedPng, encodeRgbaPng, snapToPalette, toDataUrl } from './png.js';

@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/%40kelid%2Fweb-~43%20KB-2457d6?style=flat-square" alt="@kelid/web bundle size ~43 KB" />
-  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20FA%20(RTL)-5b6372?style=flat-square" alt="English and Persian RTL" />
+  <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
 
 ![Kelid widget showcase — Light theme slider, Dark theme rotate, and Persian RTL icons](docs/images/showcase.png)
@@ -610,12 +610,22 @@ Variables: `--kelid-bg`, `--kelid-surface`, `--kelid-fg`, `--kelid-muted`, `--ke
 
 ## Internationalisation
 
-Persian (`fa`, RTL), Arabic (`ar`, RTL) and English (`en`) texts are built in. Set `locale="fa"` or `locale="ar"`, or rely on the page language. Register any additional language pack at runtime with `registerLocale`:
+Nine languages are built into `@kelid/web`: English (`en`), Persian (`fa`, RTL), Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`). Set `locale="..."` or rely on the page `lang` attribute.
+
+Register any additional language pack at runtime (both in the browser and for the server `icons` prompt):
 
 ```js
+// Browser (@kelid/web): register a new locale with optional RTL direction
 import { registerLocale } from '@kelid/web';
 
-registerLocale('tr', { title: 'Güvenlik kontrolü', confirm: 'Onayla' }, 'ltr');
+registerLocale('ja', { title: 'セキュリティチェック', confirm: '確認' }, 'ltr');
+```
+
+```js
+// Server (kelid): optionally register a custom prompt for the `icons` puzzle image
+import { registerPromptLocale } from 'kelid';
+
+registerPromptLocale('tr', { text: 'Tap in order', digits: ['1', '2', '3', '4'], rtl: false });
 ```
 
 Or override single messages on one element:

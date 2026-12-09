@@ -1,5 +1,14 @@
-import { PROMPT_GLYPHS } from './prompt-glyphs.js';
+import { PROMPT_GLYPHS, type PromptGlyph } from './prompt-glyphs.js';
 import type { Point } from './raster.js';
+
+const EXTRA_GLYPHS = new Map<number, PromptGlyph>();
+
+/** Registers additional glyph outlines (keyed by Unicode code point) for custom `icons` prompts. */
+export function registerPromptGlyphs(glyphs: Readonly<Record<number, PromptGlyph>>): void {
+  for (const [code, glyph] of Object.entries(glyphs)) {
+    EXTRA_GLYPHS.set(Number(code), glyph);
+  }
+}
 
 /** Arabic Presentation Forms of the letters the prompts use: [isolated, final, initial, medial]. */
 const FORMS: Record<string, readonly [number, number, number | null, number | null]> = {
@@ -47,7 +56,7 @@ export interface TextLayout {
 
 /** Outline of a glyph at `size`, relative to its origin. Unknown glyphs are blank. */
 function glyphOutline(codePoint: number, size: number): { contours: Point[][]; advance: number } {
-  const glyph = PROMPT_GLYPHS[codePoint] ?? PROMPT_GLYPHS[0x20];
+  const glyph = EXTRA_GLYPHS.get(codePoint) ?? PROMPT_GLYPHS[codePoint] ?? PROMPT_GLYPHS[0x20];
   if (glyph === undefined) return { contours: [], advance: size * 0.3 };
   const contours = glyph.c.map((flat) => {
     const points: Point[] = [];

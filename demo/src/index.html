@@ -225,7 +225,17 @@
         </div>
       </a>
       <div class="top-actions">
-        <button id="toggle-locale" class="btn" type="button">فارسی (RTL)</button>
+        <select id="locale-select" class="btn" aria-label="Language">
+          <option value="en" selected>English (EN)</option>
+          <option value="fa">فارسی (FA · RTL)</option>
+          <option value="ar">العربية (AR · RTL)</option>
+          <option value="tr">Türkçe (TR)</option>
+          <option value="de">Deutsch (DE)</option>
+          <option value="fr">Français (FR)</option>
+          <option value="es">Español (ES)</option>
+          <option value="ru">Русский (RU)</option>
+          <option value="zh">中文 (ZH)</option>
+        </select>
         <button id="toggle-theme" class="btn" type="button">Dark theme</button>
         <a
           class="btn"
@@ -314,7 +324,7 @@
       const mTrace = document.getElementById('m-trace');
       const mTime = document.getElementById('m-time');
       const toggleTheme = document.getElementById('toggle-theme');
-      const toggleLocale = document.getElementById('toggle-locale');
+      const localeSelect = document.getElementById('locale-select');
       const typePills = document.getElementById('type-pills');
 
       const pool = await fetch('./puzzles.json').then((r) => r.json());
@@ -407,11 +417,10 @@
         toggleTheme.textContent = next === 'dark' ? 'Light theme' : 'Dark theme';
       });
 
-      toggleLocale.addEventListener('click', () => {
-        const next = captcha.getAttribute('locale') === 'fa' ? 'en' : 'fa';
+      localeSelect.addEventListener('change', () => {
+        const next = localeSelect.value;
         captcha.setAttribute('locale', next);
-        server.setLocale(next);
-        toggleLocale.textContent = next === 'fa' ? 'English (LTR)' : 'فارسی (RTL)';
+        server.setLocale(next === 'fa' ? 'fa' : 'en');
         if (captcha.challenge?.type === 'icons') void loadFresh();
       });
 

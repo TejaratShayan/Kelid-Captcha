@@ -8,7 +8,7 @@ import {
   memoryStore,
 } from '../../kelid/src/index.js';
 import { knownPuzzle, SECRET } from '../../kelid/test/support.js';
-import { KelidCaptchaElement, registerLocale } from '../src/index.js';
+import { KelidCaptchaElement, registerLocale, supportedLocales } from '../src/index.js';
 import { STYLES } from '../src/styles.js';
 import type { KelidSolution } from '../src/index.js';
 
@@ -408,19 +408,41 @@ describe('<kelid-captcha>', () => {
     expect(verdict.ok).toBe(true);
   });
 
-  it('supports Arabic (ar) RTL built-in and custom locales via registerLocale', async () => {
+  it('supports all 9 built-in locales (including RTL fa/ar) and custom locales via registerLocale', async () => {
     const srv = server();
     srv.forced.type = 'rotate';
     const element = await mount(srv, { locale: 'ar' });
     await settle(() => element.challenge !== undefined);
     const root = q(element, '.root') as HTMLElement;
-    expect(root.getAttribute('dir')).toBe('rtl');
-    expect(q(element, '.title')?.textContent).toBe('تحقق أمني');
+    expect(supportedLocales()).toEqual(
+      expect.arrayContaining(['en', 'fa', 'ar', 'tr', 'de', 'fr', 'es', 'ru', 'zh']),
+    );
+    const expected: Record<string, [string, 'ltr' | 'rtl']> = {
+      fa: ['تأیید امنیتی', 'rtl'],
+      ar: ['تحقق أمني', 'rtl'],
+      tr: ['Güvenlik doğrulaması', 'ltr'],
+      de: ['Sicherheitsprüfung', 'ltr'],
+      fr: ['Vérification de sécurité', 'ltr'],
+      es: ['Verificación de seguridad', 'ltr'],
+      ru: ['Проверка безопасности', 'ltr'],
+      zh: ['安全验证', 'ltr'],
+    };
+    for (const [code, [title, dir]] of Object.entries(expected)) {
+      element.setAttribute('locale', code);
+      expect(root.getAttribute('dir')).toBe(dir);
+      expect(q(element, '.title')?.textContent).toBe(title);
+    }
 
-    registerLocale('tr', { title: 'Güvenlik kontrolü', confirm: 'Onayla' }, 'ltr');
-    element.setAttribute('locale', 'tr');
+    registerLocale('ja', { title: 'セキュリティチェック', confirm: '確認' }, 'ltr');
+    element.setAttribute('locale', 'ja');
     expect(root.getAttribute('dir')).toBe('ltr');
-    expect(q(element, '.title')?.textContent).toBe('Güvenlik kontrolü');
-    expect(q(element, '[data-testid="kelid-confirm"]')?.textContent).toBe('Onayla');
+    expect(q(element, '.title')?.textContent).toBe('セキュリティチェック');
+    expect(q(element, '[data-testid="kelid-confirm"]')?.textContent).toBe('確認');
+    expect(supportedLocales()).toContain('ja');
+
+    registerLocale('ku', { title: 'پشکنینی ئاسایش' }, 'rtl');
+    element.setAttribute('locale', 'ku');
+    expect(root.getAttribute('dir')).toBe('rtl');
+    expect(q(element, '.title')?.textContent).toBe('پشکنینی ئاسایش');
   });
 });
