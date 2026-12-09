@@ -8,6 +8,8 @@ export interface Messages {
   confirm: string;
   refresh: string;
   retry: string;
+  /** The answer is ready and sent; the server has not judged it yet (see `confirm()`). */
+  sent: string;
   verified: string;
   wrong: string;
   expired: string;
@@ -45,6 +47,7 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
     confirm: 'Confirm',
     refresh: 'Another puzzle',
     retry: 'Try again',
+    sent: 'Answer sent, waiting for the check',
     verified: 'Verified',
     wrong: 'That was not right; a new puzzle has been loaded.',
     expired: 'This puzzle timed out; a fresh one has been loaded for you.',
@@ -138,6 +141,7 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
     confirm: 'تأیید',
     refresh: 'پازل دیگر',
     retry: 'تلاش دوباره',
+    sent: 'پاسخ ارسال شد، در انتظار بررسی',
     verified: 'تأیید شد',
     wrong: 'پاسخ درست نبود؛ پازل تازه‌ای آمده است.',
     expired: 'زمان این پازل تمام شد؛ یک پازل تازه برایتان آمد.',

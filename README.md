@@ -300,7 +300,9 @@ slices.
 
 Programmatic API: `element.solution` (the solved object, or `undefined`), `element.signals` (client
 hints for risk scoring), `element.challenge`, `element.reset(reason?)` (a fresh puzzle; pass the
-server's `reason` to show "that was not right" or "timed out"), `element.refresh()` ("another
+server's `reason` to show "that was not right" or "timed out"), `element.confirm()` (your server
+accepted the solution: only then the widget shows "Verified"; until then it says the answer was
+sent, because the browser cannot know whether it was right), `element.refresh()` ("another
 puzzle"), `element.load()`, `element.messages = {...}` (text overrides) and `element.fetch = fn`.
 
 A puzzle stays valid for `ttlSeconds` (default 120). The element fetches a fresh puzzle 5 seconds
@@ -345,8 +347,8 @@ app.post('/submit', express.json(), async (req, res) => {
 });
 ```
 
-With the gate (below) the binding is handled for you. After a refusal call `element.reset(reason)` in
-the browser: `expired` means the answer was never judged (the user did nothing wrong).
+With the gate (below) the binding is handled for you. After your server accepted call
+`element.confirm()`; after a refusal call `element.reset(reason)` in the browser: `expired` means the answer was never judged (the user did nothing wrong).
 
 ## Wiring all layers together
 

@@ -153,8 +153,13 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(element.solution).toEqual(solution);
 
     expect(control(element).getAttribute('aria-checked')).toBe('true');
-    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe('Verified');
+    // Sent, not "Verified": only the server knows whether the answer passes.
+    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe(
+      'Answer sent, waiting for the check',
+    );
     expect(q(element, '[data-testid="puzzle-checkbox"]')?.hidden).toBe(false);
+    element.confirm();
+    expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe('Verified');
 
     const verdict = await srv.kelid.verify(solution, {
       action: 'login',

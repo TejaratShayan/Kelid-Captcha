@@ -157,7 +157,12 @@ describe('<kelid-captcha>', () => {
     expect(solution).toMatchObject({ type: 'rotate', angle: 255, input: 'keyboard' });
     expect(solution.trace?.length).toBe(17);
     expect(element.solution).toEqual(solution);
-    expect(q(element, '[data-testid="kelid-verified"]')?.hidden).toBe(false);
+    // Until the server accepted the answer the widget must not claim it was verified.
+    const status = q(element, '[data-testid="kelid-verified"]');
+    expect(status?.hidden).toBe(false);
+    expect(status?.textContent).toBe('Answer sent, waiting for the check');
+    element.confirm();
+    expect(status?.textContent).toBe('✓ Verified');
 
     // The server accepts exactly this payload.
     const verdict = await srv.kelid.verify(solution, {

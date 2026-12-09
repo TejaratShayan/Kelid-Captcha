@@ -142,6 +142,8 @@ export class KelidCaptchaElement extends HTMLElement {
   #solution: KelidSolution | undefined;
   #view: PuzzleView | undefined;
   #notice: Notice | undefined;
+  /** Set by `confirm()`: the server accepted the current solution (only then "Verified" is shown). */
+  #confirmed = false;
   #errorText: string | undefined;
   #pow: Promise<number> | undefined;
   #powController: AbortController | undefined;
@@ -302,6 +304,17 @@ export class KelidCaptchaElement extends HTMLElement {
     return this.#load({ notice: 'puzzle' });
   }
 
+  /**
+   * Your server accepted the solution: show "Verified". Until then the widget only says the answer
+   * was sent, because the browser cannot know whether it was right (the answer lives on the
+   * server). On a refusal call `reset(reason)` instead.
+   */
+  confirm(): void {
+    if (this.#state !== 'solved') return;
+    this.#confirmed = true;
+    this.#render();
+  }
+
   /** "Another puzzle": a puzzle of a different type. */
   refresh(): Promise<void> {
     if (this.#state === 'loading' || this.#state === 'solving') return Promise.resolve();
@@ -396,6 +409,7 @@ export class KelidCaptchaElement extends HTMLElement {
     const controller = new AbortController();
     this.#loadController = controller;
     this.#notice = options.notice;
+    this.#confirmed = false;
     this.#errorText = undefined;
     this.#untrustedEvent = false;
     this.#answer = undefined;
@@ -666,7 +680,8 @@ export class KelidCaptchaElement extends HTMLElement {
           ? m.solving
           : '';
     this.#status.hidden = this.#status.textContent === '';
-    this.#verified.textContent = this.#state === 'solved' && !box ? `✓ ${m.verified}` : '';
+    this.#verified.textContent =
+      this.#state === 'solved' && !box ? (this.#confirmed ? `✓ ${m.verified}` : m.sent) : '';
     this.#verified.hidden = this.#state !== 'solved' || box;
     this.#helpText.textContent = m.help;
     this.#helpText.hidden = this.#attempt <= 1 || this.#state === 'solved';
@@ -690,7 +705,7 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#confirm.disabled = this.#state !== 'ready' || this.#answer === undefined;
     this.#confirm.hidden = this.#state === 'solved' || this.#state === 'error' || !hasPuzzle;
     this.#view?.setDisabled(busy);
-    this.#view?.setSolved?.(this.#state === 'solved');
+    this.#view?.setSolved?.(this.#state === 'solved', this.#confirmed);
   }
 }
 

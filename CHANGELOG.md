@@ -16,6 +16,9 @@ Security hardening after a full review (puzzles, trace check, gate, web client).
   the claimed angle or scale; replay detection covers keyboard traces.
 - Puzzles: tighter rotate, ring and scale tolerances; keypath and gobang no longer leak the answer
   through colour or stacking order.
+- Web: after solving, the widget says the answer was sent instead of "Verified"; it shows
+  "Verified" only after `element.confirm()`, called when your server accepted the solution (before,
+  a wrong answer briefly showed "Verified" and was then refused).
 - Web: validated challenge responses, CSP-safe constructable stylesheets, more automation probes,
   `isTrusted` on more events, proof-of-work deadline scales with difficulty.
 - Checkbox level (opt-in, `createKelid({ checkbox: true })`): an "I'm not a robot" box between `pow`

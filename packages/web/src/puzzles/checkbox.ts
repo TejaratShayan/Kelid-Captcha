@@ -59,6 +59,7 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
   let disabled = false;
   let done = false;
   let solved = false;
+  let confirmed = false;
   let lastPointerType = 'mouse';
 
   const localPoint = (event: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -107,7 +108,13 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
     control.setAttribute('aria-busy', String(busy));
     control.setAttribute('aria-disabled', String(disabled || done));
     mark.textContent = solved ? '✓' : '';
-    status.textContent = solved ? messages.verified : busy ? m.verifying : '';
+    status.textContent = solved
+      ? confirmed
+        ? messages.verified
+        : messages.sent
+      : busy
+        ? m.verifying
+        : '';
   }
 
   control.addEventListener('pointerdown', (event) => {
@@ -133,8 +140,9 @@ export function createCheckbox({ messages, host, onActivate }: CheckboxContext):
       disabled = value;
       refresh();
     },
-    setSolved(value) {
+    setSolved(value, accepted) {
       solved = value;
+      confirmed = value && accepted;
       refresh();
     },
     destroy() {

@@ -68,6 +68,8 @@ async function startTestServer(): Promise<TestServer> {
       });
       const out = await res.json();
       document.getElementById('result').textContent = JSON.stringify(out);
+      // Only the server's yes makes the widget say "Verified".
+      if (out.ok) el.confirm();
       // A doubtful checkbox: the same widget moves on to a puzzle.
       if (out.reason === 'escalate') await el.escalate();
     });
@@ -170,7 +172,7 @@ test('solves rotate puzzle with real Web Worker PoW and verifies on server', asy
   }
   await page.locator('[data-testid="kelid-confirm"]').click();
 
-  await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
+  await expect(page.locator('[data-testid="kelid-verified"]')).toHaveText(/Verified|تأیید شد/);
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
 });
 
@@ -221,7 +223,7 @@ test('strict CSP (worker-src none) falls back to main-thread PoW and verifies', 
   }
   await page.locator('[data-testid="kelid-confirm"]').click();
 
-  await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
+  await expect(page.locator('[data-testid="kelid-verified"]')).toHaveText(/Verified|تأیید شد/);
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
   expect(violations).toEqual([]);
 });
@@ -249,7 +251,7 @@ test('opt-in accessible non-visual challenge verifies end-to-end', async ({ page
   await input.fill(expected);
   await input.press('Enter');
 
-  await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
+  await expect(page.locator('[data-testid="kelid-verified"]')).toHaveText(/Verified|تأیید شد/);
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
 });
 

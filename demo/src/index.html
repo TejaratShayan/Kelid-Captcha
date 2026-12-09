@@ -424,6 +424,8 @@
           return;
         }
         if (result.ok) {
+          // Only the server's yes makes the widget say "Verified" (before, it only says "sent").
+          captcha.confirm();
           verdictEl.className = 'verdict ok';
           verdictEl.textContent = `✓ Verified by server (200 OK) — challenge consumed atomically.`;
         } else {
