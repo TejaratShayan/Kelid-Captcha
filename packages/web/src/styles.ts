@@ -115,5 +115,9 @@ export const STYLES = `
 .ghost line { stroke: var(--kelid-fg); stroke-width: 3; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
 .ghost circle { fill: none; stroke: var(--kelid-fg); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.accessible { justify-items: stretch; }
+.accessible-prompt { margin: 0; padding: 12px 14px; border-radius: calc(var(--kelid-radius) - 4px); background: var(--kelid-surface); border: 1px solid var(--kelid-border); font-weight: 600; }
+.accessible-input { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: calc(var(--kelid-radius) - 2px); border: 1px solid var(--kelid-border); background: var(--kelid-bg); color: var(--kelid-fg); font: inherit; }
+.accessible-input:focus-visible { outline: 3px solid var(--kelid-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .btn { transition: background 0.12s; } }
 `;

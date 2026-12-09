@@ -1,4 +1,5 @@
 import type { KelidSolution } from '../types.js';
+import { normalizeAccessibleAnswer } from './accessible.js';
 import type { PuzzleAnswer } from './types.js';
 
 const finite = (value: number | undefined): value is number =>
@@ -90,5 +91,10 @@ export function isPuzzleAnswerCorrect(answer: PuzzleAnswer, solution: KelidSolut
         return Math.hypot(tap.x - target.x, tap.y - target.y) <= answer.tolerance;
       });
     }
+    case 'accessible':
+      return (
+        typeof solution.text === 'string' &&
+        normalizeAccessibleAnswer(solution.text) === answer.expected
+      );
   }
 }

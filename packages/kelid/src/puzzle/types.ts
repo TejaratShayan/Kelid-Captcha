@@ -49,6 +49,11 @@ export type PuzzleAnswer =
       readonly to: { readonly x: number; readonly y: number };
       readonly fromTolerance: number;
       readonly toTolerance: number;
+    }
+  | {
+      readonly kind: 'accessible';
+      /** Normalized expected text answer. */
+      readonly expected: string;
     };
 
 /** The generated puzzle: PNG bytes for the client plus the secret answer. */

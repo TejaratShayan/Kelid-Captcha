@@ -28,7 +28,12 @@
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
     },
+    "./locales": {
+      "types": "./dist/locales/index.d.ts",
+      "import": "./dist/locales/index.js"
+    },
     "./bundle": "./dist/kelid.min.js",
+    "./bundle-all": "./dist/kelid.all.min.js",
     "./package.json": "./package.json"
   },
   "files": [

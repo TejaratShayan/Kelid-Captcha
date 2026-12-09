@@ -1,6 +1,8 @@
 import { collectSignals } from './signals.js';
 import { solvePow } from './pow.js';
 import type {
+  AccessibleAnswer,
+  AccessibleChallenge,
   KelidChallenge,
   KelidLevel,
   KelidSolution,
@@ -51,12 +53,13 @@ export interface KelidClient {
    */
   challenge(options?: {
     avoid?: KelidType;
+    accessible?: boolean;
     signal?: AbortSignal;
   }): Promise<KelidChallenge & { deadline: number }>;
   /** Solves the proof of work of a challenge (in a Web Worker) and assembles the solution. */
   solve(
     challenge: KelidChallenge,
-    answer?: PuzzleAnswer,
+    answer?: PuzzleAnswer | AccessibleAnswer,
     signal?: AbortSignal,
   ): Promise<KelidSolution>;
   readonly signals: typeof collectSignals;
@@ -77,7 +80,7 @@ export function createKelidClient(options: KelidClientOptions): KelidClient {
   return {
     signals: collectSignals,
 
-    async challenge({ avoid, signal } = {}) {
+    async challenge({ avoid, accessible, signal } = {}) {
       const controller = new AbortController();
       const onAbort = (): void => controller.abort(signal?.reason);
       signal?.addEventListener('abort', onAbort, { once: true });
@@ -96,6 +99,7 @@ export function createKelidClient(options: KelidClientOptions): KelidClient {
             level: options.level ?? 'captcha',
             deviceId: collectSignals().deviceId,
             ...(avoid !== undefined && { avoid }),
+            ...(accessible === true && { accessible: true }),
           }),
         });
         const arrived = Date.now();
@@ -138,10 +142,18 @@ export function createKelidClient(options: KelidClientOptions): KelidClient {
 }
 
 /** True for a challenge that carries a puzzle (level `captcha`). */
+/** True for a challenge that carries a puzzle (level `captcha`). */
 export function isPuzzle(
   challenge: KelidChallenge & { deadline?: number },
 ): challenge is PuzzleChallenge {
   return (
     challenge.type !== undefined && challenge.image !== undefined && challenge.width !== undefined
   );
+}
+
+/** True for an accessible non-visual challenge. */
+export function isAccessible(
+  challenge: KelidChallenge & { deadline?: number },
+): challenge is AccessibleChallenge {
+  return challenge.accessible === true && typeof challenge.prompt === 'string';
 }

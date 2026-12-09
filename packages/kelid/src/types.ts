@@ -42,6 +42,8 @@ export interface KelidSolution {
   readonly y?: number | undefined;
   readonly angle?: number | undefined;
   readonly taps?: readonly { x: number; y: number }[] | undefined;
+  /** Accessible non-visual challenge answer (only when `accessible: true`). */
+  readonly text?: string | undefined;
   readonly input?: KelidInput | undefined;
   readonly trace?: readonly TraceSample[] | undefined;
 }
@@ -72,6 +74,10 @@ export interface KelidChallenge {
    */
   readonly level: KelidLevel;
   readonly type?: KelidType;
+  /** Present and `true` when this is an opt-in accessible non-visual challenge. */
+  readonly accessible?: true;
+  /** Accessible challenge prompt text (screen-reader / spoken). */
+  readonly prompt?: string;
   readonly image?: string;
   /** Slider only: the piece sprite, resting in a tray below the picture. */
   readonly piece?: string;

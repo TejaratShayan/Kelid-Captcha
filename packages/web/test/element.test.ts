@@ -9,13 +9,16 @@ import {
 } from '../../kelid/src/index.js';
 import { knownPuzzle, SECRET } from '../../kelid/test/support.js';
 import { KelidCaptchaElement, registerLocale, supportedLocales } from '../src/index.js';
+import { registerAllLocales } from '../src/locales/index.js';
 import { STYLES } from '../src/styles.js';
 import type { KelidSolution } from '../src/index.js';
 
 type Type = 'slider' | 'rotate' | 'icons' | 'swap' | 'pair' | 'shadow';
 
 /** A real Kelid server behind a fake `fetch`; time is real but puzzles are the known ones. */
-function server(options: { delay?: (call: number) => number; ttl?: number } = {}) {
+function server(
+  options: { delay?: (call: number) => number; ttl?: number; accessible?: boolean } = {},
+) {
   const store = memoryStore();
   const kelid = createKelid({
     secret: SECRET,
@@ -24,6 +27,7 @@ function server(options: { delay?: (call: number) => number; ttl?: number } = {}
     pow: { difficulty: 100 },
     minSolveMs: 0,
     ttlSeconds: options.ttl ?? 120,
+    ...(options.accessible === true && { accessible: true }),
   });
   const forced: { type?: Type } = {};
   let calls = 0;
@@ -408,7 +412,9 @@ describe('<kelid-captcha>', () => {
     expect(verdict.ok).toBe(true);
   });
 
-  it('supports all 9 built-in locales (including RTL fa/ar) and custom locales via registerLocale', async () => {
+  it('keeps core locales lean (en, fa) and supports all 9 locales via @kelid/web/locales + registerLocale', async () => {
+    expect(supportedLocales()).toEqual(['en', 'fa']);
+    registerAllLocales();
     const srv = server();
     srv.forced.type = 'rotate';
     const element = await mount(srv, { locale: 'ar' });
@@ -444,5 +450,39 @@ describe('<kelid-captcha>', () => {
     element.setAttribute('locale', 'ku');
     expect(root.getAttribute('dir')).toBe('rtl');
     expect(q(element, '.title')?.textContent).toBe('پشکنینی ئاسایش');
+  });
+
+  it('supports opt-in accessible non-visual challenge via the accessible attribute', async () => {
+    const srv = server({ accessible: true });
+    srv.forced.type = 'rotate';
+    const element = await mount(srv, { accessible: '' });
+    await settle(() => q(element, '[data-testid="puzzle-rotate"]') !== null);
+
+    const toggle = q(element, '[data-testid="kelid-accessible-toggle"]') as HTMLButtonElement;
+    expect(toggle.hidden).toBe(false);
+    toggle.click();
+    await settle(() => q(element, '[data-testid="puzzle-accessible"]') !== null);
+
+    expect(element.challenge?.accessible).toBe(true);
+    const stored = JSON.parse(
+      (await srv.store.get(`challenge:${element.challenge?.id}`)) ?? '{}',
+    ) as { puzzle: { expected: string } };
+    const input = q(element, '[data-testid="accessible-input"]') as HTMLInputElement;
+    const solved = new Promise<KelidSolution>((resolve) =>
+      element.addEventListener('kelid-solved', (event) =>
+        resolve((event as CustomEvent<KelidSolution>).detail),
+      ),
+    );
+    input.value = stored.puzzle.expected;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    (q(element, '[data-testid="kelid-confirm"]') as HTMLButtonElement).click();
+
+    const solution = await solved;
+    expect(solution.text).toBe(stored.puzzle.expected);
+    const verdict = await srv.kelid.verify(solution, {
+      action: 'login',
+      bindTo: `dev:${element.signals.deviceId}`,
+    });
+    expect(verdict.ok).toBe(true);
   });
 });

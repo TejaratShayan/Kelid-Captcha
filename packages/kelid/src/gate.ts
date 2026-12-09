@@ -131,6 +131,8 @@ export interface ChallengeRequest {
   readonly avoid?: KelidType | undefined;
   /** Default `captcha`. */
   readonly level?: KelidLevel | undefined;
+  /** Request an accessible non-visual challenge (when enabled on `kelid`). */
+  readonly accessible?: boolean | undefined;
 }
 
 const DEFAULT_LIMITS: ChallengeLimits = {
@@ -264,8 +266,16 @@ export function createGate(options: GateOptions): Gate {
           bindTo: bindOf(request.ip, request.deviceId),
           ...(request.avoid !== undefined && { avoid: request.avoid }),
           ...(request.level !== undefined && { level: request.level }),
+          ...(request.accessible !== undefined && { accessible: request.accessible }),
         });
       } catch (error) {
+        if (
+          error instanceof Error &&
+          'code' in error &&
+          (error as { code: string }).code === 'config'
+        ) {
+          throw error;
+        }
         options.onError?.(error);
         const busy =
           error instanceof Error && 'code' in error && (error as { code: string }).code === 'busy';

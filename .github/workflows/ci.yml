@@ -50,10 +50,33 @@ jobs:
       - name: Lint and format check
         run: npm run lint
 
-      - name: Run tests (including real Redis store contract)
+      - name: Run tests with coverage (including real Redis store contract)
         env:
           REDIS_URL: redis://localhost:6379
-        run: npm test
+        run: npm run test:coverage
 
       - name: Build packages
         run: npm run build
+
+  e2e:
+    name: E2E (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm run test:e2e
