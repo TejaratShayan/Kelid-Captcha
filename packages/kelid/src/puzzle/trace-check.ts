@@ -1,4 +1,5 @@
-import type { TraceSample, KelidType } from '../types.js';
+import { MAX_TRACE_SAMPLES, type TraceSample, type KelidType } from '../types.js';
+import { angleDistance } from './answer-check.js';
 
 /**
  * Behaviour check of the interaction trace sent with a puzzle answer. It rejects traces that are
@@ -9,8 +10,9 @@ import type { TraceSample, KelidType } from '../types.js';
  * logs and metrics only: the client is only ever told "wrong".
  */
 export interface TraceInput {
-  readonly type: KelidType;
-  readonly input: 'pointer' | 'keyboard';
+  /** `checkbox`: the approach of the pointer to the "I'm not a robot" box (see `checkCheckbox`). */
+  readonly type: KelidType | 'checkbox';
+  readonly input: 'pointer' | 'keyboard' | 'touch';
   readonly trace: readonly TraceSample[] | undefined;
   /** Slider: the claimed piece position (top-left of the sprite). */
   readonly x?: number | undefined;
@@ -19,7 +21,20 @@ export interface TraceInput {
   readonly piece?: { readonly size: number; readonly startX: number; readonly startY: number };
   /** Icons, swap, pair, shadow: the claimed taps (the link types send exactly two: from, to). */
   readonly taps?: readonly { x: number; y: number }[] | undefined;
+  /**
+   * Rotate, ring: the claimed angle. Scale: the claimed multiplier. Their key traces end on the
+   * state they report (angle in `x`, scale times 100 in `x`), so a trace made up for another
+   * answer is caught. Optional: callers that leave them out skip that comparison.
+   */
+  readonly angle?: number | undefined;
+  readonly scale?: number | undefined;
+  /** Checkbox: where the box was activated, and how long it was on screen before that. */
+  readonly click?: { readonly x: number; readonly y: number } | undefined;
+  readonly elapsedMs?: number | undefined;
 }
+
+/** Largest turn of one key or button press in the widget (degrees). */
+const KEY_STEP_MAX = 15.5;
 
 export const TRACE_LIMITS = {
   minDragSamples: 8,
@@ -44,6 +59,11 @@ export const TRACE_LIMITS = {
   linkEndDistance: 3,
   /** Below this distance (pixels) a pointer gesture is a tap, not a drag (client rule). */
   linkTapSlop: 12,
+  /** Checkbox: the approach of the pointer inside the widget is short, so its limits are lower. */
+  minCheckboxSamples: 8,
+  minCheckboxDurationMs: 150,
+  /** Checkbox: the approach must end this close (pixels) to where the box was clicked. */
+  checkboxEndDistance: 6,
 } as const;
 
 /** The tunable limits of the trace check (every field may be overridden). */
@@ -54,12 +74,24 @@ const LINK_TYPES: readonly KelidType[] = ['swap', 'pair', 'shadow', 'gobang', 'k
 
 export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS): string | null {
   const { trace } = input;
+  // A keyboard or touch activation has no pointer approach to look at (see `checkCheckbox`).
+  if (input.type === 'checkbox' && input.input !== 'pointer') return null;
   if (trace === undefined) return 'no-trace';
+  // Bounded work: the transport limits the length, this keeps the function safe on its own.
+  if (trace.length > MAX_TRACE_SAMPLES) return 'too-many-samples';
+  // NaN or infinity would make every comparison below false and so wave the trace through.
+  for (const sample of trace) {
+    if (!Number.isFinite(sample.t) || !Number.isFinite(sample.x) || !Number.isFinite(sample.y)) {
+      return 'invalid-sample';
+    }
+    if (sample.t < 0) return 'invalid-sample';
+  }
   for (let index = 1; index < trace.length; index += 1) {
     if ((trace[index] as TraceSample).t < (trace[index - 1] as TraceSample).t) {
       return 'time-goes-backwards';
     }
   }
+  if (input.type === 'checkbox') return checkCheckbox(input, trace, limits);
   if (input.type === 'icons') return checkTaps(input, trace, limits);
   if (input.type === 'odd') return checkSingleTap(input, trace, limits);
   if (LINK_TYPES.includes(input.type)) return checkLink(input, trace, limits);
@@ -68,13 +100,46 @@ export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS
     : checkDrag(input, trace, limits);
 }
 
+/**
+ * Checkbox: the samples are the pointer's approach inside the widget (relative to the box). It
+ * must move like a hand (the shared motion rules, with a shorter minimum duration), end on the
+ * click, and not outlast the time the box was on screen. Like the puzzles, a believable synthetic
+ * approach passes: this only catches a script that did not bother.
+ */
+function checkCheckbox(
+  input: TraceInput,
+  trace: readonly TraceSample[],
+  limits: TraceLimits,
+): string | null {
+  const { click } = input;
+  if (click === undefined) return 'no-click';
+  if (trace.length < limits.minCheckboxSamples) return 'too-few-samples';
+  const finding = checkMotion(trace, {
+    ...limits,
+    minDragSamples: limits.minCheckboxSamples,
+    minDragDurationMs: limits.minCheckboxDurationMs,
+  });
+  if (finding !== null) return finding;
+  const first = trace[0] as TraceSample;
+  const last = trace[trace.length - 1] as TraceSample;
+  if (Math.hypot(last.x - click.x, last.y - click.y) > limits.checkboxEndDistance) {
+    return 'path-does-not-reach-answer';
+  }
+  // Samples are timed from the first one, so the approach cannot be longer than the view time.
+  if (input.elapsedMs !== undefined && last.t - first.t > input.elapsedMs + 50) {
+    return 'trace-longer-than-view';
+  }
+  return null;
+}
+
 function checkSingleTap(
   input: TraceInput,
   trace: readonly TraceSample[],
   limits: TraceLimits,
 ): string | null {
   const taps = input.taps ?? [];
-  if (taps.length !== 1 || trace.length === 0) return 'taps-and-trace-differ';
+  // One tap, one sample: the widget records exactly the tap, so extra samples are made up.
+  if (taps.length !== 1 || trace.length !== 1) return 'taps-and-trace-differ';
   const tap = taps[0]!;
   const last = trace[trace.length - 1]!;
   if (Math.hypot(tap.x - last.x, tap.y - last.y) > limits.tapMatchDistance) {
@@ -182,6 +247,34 @@ function checkKeys(
     input.x !== undefined &&
     input.y !== undefined &&
     Math.hypot(last.x - input.x, last.y - input.y) > 3
+  ) {
+    return 'path-does-not-reach-answer';
+  }
+  // No fixed-interval ("metronome") rule for keys: a held arrow key auto-repeats at a constant
+  // rate, and timestamps are whole ms (100 ms under Firefox's resistFingerprinting), so it would
+  // refuse real people while a script only needs to add jitter. The step, count and end-state
+  // rules below are what tie a key trace to the answer.
+  if (input.type === 'rotate' || input.type === 'ring') {
+    // Every key press turns by at most KEY_STEP_MAX degrees, from upright at the start.
+    for (let index = 1; index < trace.length; index += 1) {
+      const step = angleDistance(
+        (trace[index] as TraceSample).x,
+        (trace[index - 1] as TraceSample).x,
+      );
+      if (step > KEY_STEP_MAX) return 'impossible-speed';
+    }
+    if (input.angle !== undefined) {
+      if (angleDistance(last.x, input.angle) > 0.5) return 'path-does-not-reach-answer';
+      // Fewer presses than the distance needs: the trace was cut or made up.
+      if (trace.length < Math.floor(angleDistance(input.angle, 0) / KEY_STEP_MAX)) {
+        return 'too-few-samples';
+      }
+    }
+  }
+  if (
+    input.type === 'scale' &&
+    input.scale !== undefined &&
+    Math.abs(last.x - input.scale * 100) > 1
   ) {
     return 'path-does-not-reach-answer';
   }

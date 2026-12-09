@@ -50,15 +50,17 @@ export function kelidExpress(
   return (req, res, next) => {
     const url = (req.path ?? req.url ?? '').split('?')[0];
     if (req.method !== 'POST' || url !== path) return next();
-    handleChallengeRequest(source, req.body, { ip: clientIp(req, options) }, options).then(
-      (result) => {
-        res
-          .status(result.status)
-          .set({ ...result.headers })
-          .json(result.body);
-      },
-      next,
-    );
+    handleChallengeRequest(
+      source,
+      req.body,
+      { ip: clientIp(req, options), userAgent: userAgentOf(req) },
+      options,
+    ).then((result) => {
+      res
+        .status(result.status)
+        .set({ ...result.headers })
+        .json(result.body);
+    }, next);
   };
 }
 

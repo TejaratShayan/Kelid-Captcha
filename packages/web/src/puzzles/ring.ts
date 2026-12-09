@@ -1,5 +1,5 @@
 import { angleAround, TraceRecorder } from '../trace.js';
-import { el, pct, picture, type PuzzleContext, type PuzzleView } from './common.js';
+import { el, isPrimaryPress, pct, picture, type PuzzleContext, type PuzzleView } from './common.js';
 
 const STEP = 5;
 const STEP_BIG = 15;
@@ -19,9 +19,9 @@ export function createRingPuzzle(ctx: PuzzleContext): PuzzleView {
 
   const outerImg = picture(challenge, m.imageAlt);
   const innerImg = el('img', {
-    src: challenge.piece ?? '',
+    ...(challenge.piece !== undefined && { src: challenge.piece }),
     alt: '',
-    draggable: false,
+    draggable: 'false',
     class: 'ring-inner-img',
   });
   const innerPct = pct(challenge.pieceWidth ?? challenge.width * 0.57, challenge.width);
@@ -110,7 +110,7 @@ export function createRingPuzzle(ctx: PuzzleContext): PuzzleView {
     );
   };
   const onDown = (event: PointerEvent): void => {
-    if (disabled || (event.button !== 0 && event.pointerType === 'mouse')) return;
+    if (disabled || !isPrimaryPress(event)) return;
     event.preventDefault();
     useMode('pointer');
     innerDisc.setPointerCapture?.(event.pointerId);
@@ -135,10 +135,10 @@ export function createRingPuzzle(ctx: PuzzleContext): PuzzleView {
   const onKey = (event: KeyboardEvent): void => {
     if (disabled) return;
     const step = event.shiftKey ? STEP_BIG : STEP;
-    if (event.key === 'ArrowLeft') {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault();
       nudge(-step, event.timeStamp);
-    } else if (event.key === 'ArrowRight') {
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       event.preventDefault();
       nudge(step, event.timeStamp);
     } else if (event.key === 'Enter') {
@@ -161,10 +161,12 @@ export function createRingPuzzle(ctx: PuzzleContext): PuzzleView {
       disabled = value;
       leftButton.disabled = value;
       rightButton.disabled = value;
+      innerDisc.setAttribute('aria-disabled', String(value));
       if (value) drag = undefined;
     },
     destroy() {
       drag = undefined;
+      recorder.reset();
     },
   };
 }

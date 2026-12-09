@@ -278,7 +278,7 @@ describe('Web Standard (Fetch API) helpers', () => {
 
   it('kelidWeb rejects oversized bodies with 413 without buffering the whole stream, and parseSignals sanitizes untrusted input', async () => {
     const { gate } = setup();
-    const handler = kelidWeb(gate, { maxBodyBytes: 64 });
+    const handler = kelidWeb(gate, { maxBodyBytes: 64, trustProxy: true });
 
     // Oversized Content-Length rejected immediately
     const byHeader = await handler(

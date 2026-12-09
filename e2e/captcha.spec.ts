@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createKelid, handleChallengeRequest, memoryStore } from '../packages/kelid/dist/index.js';
 
 // Minimal valid 1x1 PNG (gray pixel) for deterministic E2E rotate puzzles.
@@ -24,6 +24,7 @@ async function startTestServer(): Promise<TestServer> {
     secret: 'e2e-test-secret-with-plenty-of-entropy-0123456789',
     store,
     accessible: true,
+    checkbox: true,
     pow: { difficulty: 800 },
     minSolveMs: 0,
     puzzleSource: async () => ({
@@ -39,6 +40,7 @@ async function startTestServer(): Promise<TestServer> {
     const locale = params.get('locale') ?? 'en';
     const theme = params.get('theme') ?? 'light';
     const accessible = params.get('accessible') === '1' ? ' accessible' : '';
+    const level = params.get('level') ?? 'captcha';
     return `<!doctype html>
 <html lang="${locale}">
 <head>
@@ -51,6 +53,7 @@ async function startTestServer(): Promise<TestServer> {
     endpoint="/kelid/challenge"
     action="login"
     locale="${locale}"
+    level="${level}"
     theme="${theme}"${accessible}
   ></kelid-captcha>
   <pre id="result"></pre>
@@ -61,9 +64,12 @@ async function startTestServer(): Promise<TestServer> {
       const res = await fetch('/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ solution: ev.detail, signals: el.signals }),
+        body: JSON.stringify({ solution: ev.detail, signals: el.signals, required: '${level}' }),
       });
-      document.getElementById('result').textContent = JSON.stringify(await res.json());
+      const out = await res.json();
+      document.getElementById('result').textContent = JSON.stringify(out);
+      // A doubtful checkbox: the same widget moves on to a puzzle.
+      if (out.reason === 'escalate') await el.escalate();
     });
   </script>
 </body>
@@ -83,7 +89,8 @@ async function startTestServer(): Promise<TestServer> {
       const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' };
       if (url.pathname === '/csp') {
         headers['Content-Security-Policy'] =
-          "default-src 'self' 'unsafe-inline' data:; worker-src 'none'";
+          // No inline styles at all: the widget must style itself through a constructable sheet.
+          "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self'; worker-src 'none'";
       }
       res.writeHead(200, headers);
       res.end(html(url.searchParams));
@@ -118,6 +125,7 @@ async function startTestServer(): Promise<TestServer> {
       const verdict = await kelid.verify(body.solution, {
         action: 'login',
         bindTo: signals?.deviceId ? `dev:${signals.deviceId}` : 'ip:127.0.0.1',
+        ...(body.required === 'checkbox' && { required: 'checkbox' as const }),
       });
       res.writeHead(verdict.ok ? 200 : 403, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(verdict.ok ? { ok: true } : { ok: false, reason: verdict.reason }));
@@ -197,6 +205,12 @@ test('switching theme preserves in-progress puzzle state', async ({ page }) => {
 test('strict CSP (worker-src none) falls back to main-thread PoW and verifies', async ({
   page,
 }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text()) && !/worker/i.test(message.text())) {
+      violations.push(message.text());
+    }
+  });
   await page.goto(`${srv.url}/csp?locale=en`);
   const rightBtn = page.locator('[data-testid="rotate-right"]');
   await expect(rightBtn).toBeVisible();
@@ -209,6 +223,7 @@ test('strict CSP (worker-src none) falls back to main-thread PoW and verifies', 
 
   await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
+  expect(violations).toEqual([]);
 });
 
 test('opt-in accessible non-visual challenge verifies end-to-end', async ({ page }) => {
@@ -236,4 +251,78 @@ test('opt-in accessible non-visual challenge verifies end-to-end', async ({ page
 
   await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
+});
+
+test.describe('checkbox level', () => {
+  /** Moves the mouse like a hand: slow-fast-slow along a curve, with real pauses between samples. */
+  async function approach(page: Page, steps: number, curvy: boolean) {
+    const box = await page.locator('[data-testid="checkbox-control"]').boundingBox();
+    if (box === null) throw new Error('checkbox not visible');
+    // Start outside the widget so only the way in is recorded.
+    await page.mouse.move(box.x + box.width + 40, box.y - 60);
+    const from = { x: box.x + 8, y: box.y + box.height * 0.8 };
+    const to = { x: box.x + box.width * 0.4, y: box.y + box.height * 0.5 };
+    await page.mouse.move(from.x, from.y);
+    const started = Date.now();
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      const eased = 10 * t ** 3 - 15 * t ** 4 + 6 * t ** 5;
+      const wobble = curvy ? 7 * Math.sin(eased * Math.PI) : 0;
+      await page.mouse.move(
+        from.x + (to.x - from.x) * eased,
+        from.y + (to.y - from.y) * eased + wobble,
+      );
+      await page.waitForTimeout(18 + (i % 4) * 5);
+    }
+    // The widget measures how long the box was on screen: be a person who took a moment.
+    await page.waitForTimeout(Math.max(0, 900 - (Date.now() - started)));
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+
+  test('a hand-like approach passes with the real proof of work', async ({ page }) => {
+    await page.goto(`${srv.url}/?level=checkbox`);
+    const control = page.locator('[data-testid="checkbox-control"]');
+    await expect(control).toBeVisible();
+    await expect(control).toHaveAttribute('role', 'checkbox');
+    await expect(control).toHaveAttribute('aria-checked', 'false');
+    await approach(page, 36, true);
+    await expect(control).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#result')).toHaveText('{"ok":true}');
+  });
+
+  test('activates with the keyboard and is localized', async ({ page }) => {
+    await page.goto(`${srv.url}/?level=checkbox&locale=fa`);
+    await expect(page.locator('kelid-captcha .cb-label')).toHaveText('من ربات نیستم');
+    await expect(page.locator('kelid-captcha .root')).toHaveAttribute('dir', 'rtl');
+    await page.waitForTimeout(800);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('[data-testid="checkbox-control"]')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(page.locator('[data-testid="checkbox-control"]')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.locator('#result')).toHaveText('{"ok":true}');
+  });
+
+  test('a straight, instant approach is doubtful: the same widget shows a puzzle that passes', async ({
+    page,
+  }) => {
+    await page.goto(`${srv.url}/?level=checkbox`);
+    await expect(page.locator('[data-testid="checkbox-control"]')).toBeVisible();
+    await approach(page, 3, false);
+    await expect(page.locator('#result')).toHaveText('{"ok":false,"reason":"escalate"}');
+    await expect(page.locator('[data-testid="rotate-right"]')).toBeVisible();
+    await expect(page.locator('[data-testid="kelid-note"]')).toHaveText('Please solve the puzzle');
+    await expect(page.locator('[data-testid="checkbox-control"]')).toHaveCount(0);
+
+    const rightBtn = page.locator('[data-testid="rotate-right"]');
+    for (let i = 0; i < 6; i += 1) {
+      await rightBtn.click();
+      await page.waitForTimeout(40);
+    }
+    await page.locator('[data-testid="kelid-confirm"]').click();
+    await expect(page.locator('#result')).toHaveText('{"ok":true}');
+  });
 });

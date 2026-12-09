@@ -2,6 +2,7 @@ import { format } from '../i18n.js';
 import { TraceRecorder } from '../trace.js';
 import {
   el,
+  isPrimaryPress,
   pct,
   picture,
   type PuzzleContext,
@@ -38,6 +39,7 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
       tabindex: 0,
       role: 'group',
       'aria-label': texts.stage,
+      'aria-describedby': 'kelid-hint',
       'data-testid': 'icons-stage',
     },
     picture(challenge, m.imageAlt),
@@ -57,7 +59,7 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
     { class: `puzzle ${type}`, 'data-testid': `puzzle-${type}` },
     stage,
     el('div', { class: 'row' }, progress, undoButton),
-    el('p', { class: 'hint' }, texts.keys),
+    el('p', { class: 'hint', id: 'kelid-hint' }, texts.keys),
   );
 
   function render(): void {
@@ -115,6 +117,7 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
 
   stage.addEventListener('pointerdown', (event) => {
     event.preventDefault();
+    if (!isPrimaryPress(event)) return;
     usedPointer = true;
     const p = toImage(event, stage, width, height);
     add(p.x, p.y, event.timeStamp);

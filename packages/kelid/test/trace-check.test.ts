@@ -212,3 +212,69 @@ describe('behaviour check of the interaction trace', () => {
     });
   });
 });
+
+describe('trace check hardening', () => {
+  const keys = (xs: number[]) =>
+    xs.map((x, index) => ({ t: 400 * (index + 1) + (index % 3) * 37, x, y: 0 }));
+
+  it('refuses non-finite, negative and oversized samples', () => {
+    const base = drag({ seed: 2 });
+    const nan = [...base.slice(0, 5), { t: Number.NaN, x: 50, y: 50 }, ...base.slice(5)];
+    expect(slider(nan)).toBe('invalid-sample');
+    const infinite = [...base.slice(0, 5), { t: 300, x: Infinity, y: 50 }, ...base.slice(5)];
+    expect(slider(infinite)).toBe('invalid-sample');
+    expect(slider(base.map((s) => ({ ...s, t: s.t - 100 })))).toBe('invalid-sample');
+    const many = Array.from({ length: 401 }, (_, index) => ({ t: index * 20, x: index, y: 0 }));
+    expect(slider(many)).toBe('too-many-samples');
+  });
+
+  it('ties a key trace to the claimed rotate, ring and scale answer', () => {
+    const rotate = (angle: number) =>
+      checkTrace({
+        type: 'rotate',
+        input: 'keyboard',
+        trace: keys([20, 35, 50, 65, 80, 95, 110, 120.4]),
+        angle,
+      });
+    expect(rotate(120.4)).toBeNull();
+    expect(rotate(300)).toBe('path-does-not-reach-answer');
+    // The seam: 359.8 and 0.2 are 0.4 degrees apart.
+    expect(
+      checkTrace({ type: 'ring', input: 'keyboard', trace: keys([350, 355, 359.8]), angle: 0.2 }),
+    ).toBeNull();
+    const scale = (value: number) =>
+      checkTrace({ type: 'scale', input: 'keyboard', trace: keys([100, 90, 70]), scale: value });
+    expect(scale(0.7)).toBeNull();
+    expect(scale(1.3)).toBe('path-does-not-reach-answer');
+  });
+
+  it('wants exactly one sample for the single tap of the odd puzzle', () => {
+    const tap = { x: 120, y: 90 };
+    const base = { type: 'odd', input: 'pointer', taps: [tap] } as const;
+    expect(checkTrace({ ...base, trace: [{ t: 900, ...tap }] })).toBeNull();
+    expect(
+      checkTrace({
+        ...base,
+        trace: [
+          { t: 100, x: 5, y: 5 },
+          { t: 900, ...tap },
+        ],
+      }),
+    ).toBe('taps-and-trace-differ');
+  });
+
+  it('is a speed bump, not a wall: a noisy curved synthetic drag with a bell speed profile passes', () => {
+    // Documents the known limit (see the header of trace-check.ts): the check cannot tell a
+    // careful forgery from a hand; the other layers (risk, PoW, attempt limits) carry that load.
+    const forged = Array.from({ length: 40 }, (_, index) => {
+      const u = index / 39;
+      const ease = u * u * (3 - 2 * u);
+      return {
+        t: Math.round(u * 900 + (index % 3)),
+        x: 30 + 185 * ease + Math.sin(index * 1.7) * 0.9,
+        y: 230 - 135 * ease + Math.sin(index * 0.7) * 3,
+      };
+    });
+    expect(slider(forged)).toBeNull();
+  });
+});

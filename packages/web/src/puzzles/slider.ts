@@ -1,6 +1,14 @@
 import { format } from '../i18n.js';
 import { TraceRecorder } from '../trace.js';
-import { el, pct, picture, type PuzzleContext, type PuzzleView, toImage } from './common.js';
+import {
+  el,
+  isPrimaryPress,
+  pct,
+  picture,
+  type PuzzleContext,
+  type PuzzleView,
+  toImage,
+} from './common.js';
 
 const KEY_STEP = 4;
 const KEY_STEP_BIG = 16;
@@ -45,13 +53,14 @@ export function createSliderPuzzle(ctx: PuzzleContext): PuzzleView {
       tabindex: 0,
       'aria-roledescription': m.slider.role,
       'aria-label': m.slider.handle,
+      'aria-describedby': 'kelid-hint',
       'data-testid': 'slider-handle',
     },
     pieceImage,
   );
   const stage = el('div', { class: 'stage' }, image, tray, piece);
   stage.style.aspectRatio = `${width} / ${stageHeight}`;
-  const hint = el('p', { class: 'hint' }, m.slider.keys);
+  const hint = el('p', { class: 'hint', id: 'kelid-hint' }, m.slider.keys);
   const element = el(
     'div',
     { class: 'puzzle slider', 'data-testid': 'puzzle-slider' },
@@ -93,7 +102,7 @@ export function createSliderPuzzle(ctx: PuzzleContext): PuzzleView {
 
   piece.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || !isPrimaryPress(event)) return;
     piece.setPointerCapture?.(event.pointerId);
     useMode('pointer');
     const p = point(event);

@@ -79,9 +79,24 @@ export function generatePair(rng: Rng): GeneratedPuzzle {
       { left: 26, top: 26, right: PAIR_WIDTH - 26, bottom: PAIR_HEIGHT - 26 },
       54,
     );
-    const first = spots[0] as Spot;
-    const second = spots[1] as Spot;
-    if (Math.hypot(first.x - second.x, first.y - second.y) > 90) twins = [first, second];
+    // Any two spots far enough apart may hold the twins (picked at random, then moved to the
+    // first two places): checking only spots 0 and 1 failed whole layouts for no reason.
+    const far: [number, number][] = [];
+    for (let a = 0; a < spots.length; a += 1) {
+      for (let b = a + 1; b < spots.length; b += 1) {
+        const p = spots[a] as Spot;
+        const q = spots[b] as Spot;
+        // Measured on the rounded points the answer stores, so the stored twins are > 90 apart.
+        const dx = Math.round(p.x) - Math.round(q.x);
+        const dy = Math.round(p.y) - Math.round(q.y);
+        if (Math.hypot(dx, dy) > 90) far.push([a, b]);
+      }
+    }
+    if (far.length === 0) continue;
+    const [a, b] = far[rng.int(0, far.length - 1)] as [number, number];
+    const rest = spots.filter((_, index) => index !== a && index !== b);
+    spots = [spots[a] as Spot, spots[b] as Spot, ...rest];
+    twins = [spots[0] as Spot, spots[1] as Spot];
   }
   if (twins === undefined) throw new Error('pair twins could not be placed');
 

@@ -15,6 +15,7 @@ export interface Messages {
   imageAlt: string;
   error: string;
   tooMany: string;
+  checkbox: { label: string; verifying: string; puzzle: string };
   slider: { text: string; handle: string; role: string; position: string; keys: string };
   rotate: { text: string; handle: string; left: string; right: string };
   icons: { text: string; stage: string; progress: string; undo: string; keys: string };
@@ -51,6 +52,11 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
     imageAlt: 'Security check puzzle picture',
     error: 'The security check could not be loaded.',
     tooMany: 'Too many requests. Try again in {seconds} s.',
+    checkbox: {
+      label: "I'm not a robot",
+      verifying: 'Verifying…',
+      puzzle: 'Please solve the puzzle',
+    },
     slider: {
       text: 'Drag the piece onto the matching spot in the picture. Several holes look alike; only one fits exactly.',
       handle: 'Puzzle piece',
@@ -139,6 +145,11 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
     imageAlt: 'تصویر پازل تأیید امنیتی',
     error: 'بارگذاری تأیید امنیتی ممکن نشد.',
     tooMany: 'درخواست‌ها زیاد است. {seconds} ثانیه‌ی دیگر دوباره تلاش کنید.',
+    checkbox: {
+      label: 'من ربات نیستم',
+      verifying: 'در حال بررسی…',
+      puzzle: 'لطفاً پازل را حل کنید',
+    },
     slider: {
       text: 'قطعه را بکشید و روی همان جای خالیِ هم‌شکلِ آن در تصویر رها کنید. چند جای خالی شبیه هم هست و فقط یکی درست است.',
       handle: 'قطعه‌ی پازل',

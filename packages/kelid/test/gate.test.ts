@@ -119,7 +119,10 @@ describe('scenario: a normal user', () => {
     const req = w.request({ minLevel: 'captcha' });
     const wrong = await w.solved(req);
     const bad = await refusal(
-      w.gate.enforce({ ...req, solution: { ...wrong, x: 1, y: 1, angle: 1, taps: [] } }),
+      w.gate.enforce({
+        ...req,
+        solution: { ...wrong, x: 1, y: 1, angle: 1, scale: 0.01, taps: [] },
+      }),
     );
     expect(bad.details).toMatchObject({ level: 'captcha', reason: 'invalid' });
     const stale = await w.solved(req);
@@ -147,7 +150,7 @@ describe('scenario: a normal user', () => {
       try {
         await w.gate.enforce({
           ...req,
-          solution: { ...wrong, x: 1, y: 1, angle: 1, taps: [] },
+          solution: { ...wrong, x: 1, y: 1, angle: 1, scale: 0.01, taps: [] },
         });
       } catch (error) {
         if (error instanceof KelidGateError && error.code === 'blocked') {
@@ -276,7 +279,9 @@ describe('scenario: bots', () => {
     expect((await refusal(w.gate.enforce(req))).details.level).toBe('captcha');
     const solution = await w.solved(req);
     expect((await w.gate.enforce({ ...req, solution })).level).toBe('captcha');
-    expect((await refusal(w.gate.enforce(req))).code).toBe('challenge_required');
+    // No clearance: the next request is refused again (a declared automation client may even be
+    // blocked outright once the request velocity adds up).
+    expect(['challenge_required', 'blocked']).toContain((await refusal(w.gate.enforce(req))).code);
   });
 });
 

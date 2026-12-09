@@ -8,7 +8,8 @@ import type { GeneratedPuzzle } from './types.js';
 
 export const RING_SIZE = 216;
 export const RING_INNER_SIZE = 124;
-export const RING_TOLERANCE = 14;
+/** Accepted deviation in degrees; see `ROTATE_TOLERANCE` for why it stays above 7.5. */
+export const RING_TOLERANCE = 8;
 
 const RING_FAMILIES: readonly SceneFamily[] = [
   ...STRUCTURED_FAMILIES,

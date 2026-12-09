@@ -14,7 +14,7 @@ export type KelidType =
   | 'odd'
   | 'scale'
   | 'keypath';
-export type KelidLevel = 'pow' | 'captcha';
+export type KelidLevel = 'pow' | 'checkbox' | 'captcha';
 
 export interface PowChallenge {
   readonly algorithm: 'SHA-256';
@@ -62,6 +62,20 @@ export interface PuzzleAnswer {
   readonly trace: readonly TraceSample[];
 }
 
+/**
+ * Answer to a checkbox challenge. `click` is relative to the box (CSS pixels); `trace` is the
+ * pointer's approach inside the widget (pointer input only); `elapsedMs` is the time from the box
+ * being shown to the activation.
+ */
+export interface CheckboxAnswer {
+  readonly type: 'checkbox';
+  readonly input: 'pointer' | 'keyboard' | 'touch';
+  readonly click: { readonly x: number; readonly y: number };
+  readonly box: { readonly width: number; readonly height: number };
+  readonly elapsedMs: number;
+  readonly trace?: readonly TraceSample[];
+}
+
 /** Answer to an accessible non-visual challenge. */
 export interface AccessibleAnswer {
   readonly text: string;
@@ -69,10 +83,15 @@ export interface AccessibleAnswer {
 }
 
 /** What the browser sends to your server. */
-export interface KelidSolution extends Partial<PuzzleAnswer> {
+export interface KelidSolution extends Partial<Omit<PuzzleAnswer, 'type' | 'input'>> {
   readonly id: string;
   readonly powNumber: number;
+  readonly type?: KelidType | 'checkbox';
+  readonly input?: 'pointer' | 'keyboard' | 'touch';
   readonly text?: string;
+  readonly click?: CheckboxAnswer['click'];
+  readonly box?: CheckboxAnswer['box'];
+  readonly elapsedMs?: number;
 }
 
 /** An accessible non-visual challenge as the UI needs it. */

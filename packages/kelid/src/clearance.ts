@@ -135,8 +135,11 @@ export function createClearance(options: ClearanceOptions): Clearance {
   /** Consumes `cost` from the budget of this grant; false when it would exceed it. */
   async function spend(key: string, stored: StoredClearance, cost: number): Promise<boolean> {
     if (cost <= 0) return true;
+    // `cost` may come from request data: a non-finite or huge value must neither pass for free
+    // (NaN) nor spin the loop; anything beyond the budget is refused after `budget + 1` units.
+    const units = Number.isFinite(cost) ? Math.min(Math.ceil(cost), budget + 1) : budget + 1;
     let used = 0;
-    for (let unit = 0; unit < cost; unit += 1) {
+    for (let unit = 0; unit < units; unit += 1) {
       used = await store.incr(`${key}:budget:${stored.grantedAtMs}`, ttl + 60);
     }
     return used <= budget;

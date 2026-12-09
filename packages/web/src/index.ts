@@ -6,6 +6,7 @@ export {
   createKelidClient,
   EXPIRY_MARGIN_MS,
   isAccessible,
+  isCheckbox,
   isPuzzle,
   KelidRequestError,
   msLeft,
@@ -36,7 +37,7 @@ export interface KelidCaptchaAttributes {
   action?: string;
   locale?: 'fa' | 'en' | 'ar' | 'tr' | 'de' | 'fr' | 'es' | 'ru' | 'zh' | (string & {});
   theme?: 'light' | 'dark' | 'auto';
-  level?: 'captcha' | 'pow';
+  level?: 'captcha' | 'checkbox' | 'pow';
   field?: string;
   manual?: boolean | string;
   accessible?: boolean | string;

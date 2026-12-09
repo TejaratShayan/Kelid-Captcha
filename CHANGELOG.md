@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+Security hardening after a full review (puzzles, trace check, gate, web client).
+
+- Breaking: `kelidWeb` and `kelidWebGate` require `ip` or `trustProxy: true` (a fetch `Request`
+  has no client address; before, every client shared the bucket `unknown`).
+- Breaking: `scale` is no longer in the default `types` (`DEFAULT_KELID_TYPES`); its one-number
+  answer is guessed about 10% of the time.
+- Risk: `webdriver` and `untrusted` signals weigh 60 (puzzle level on their own).
+- Gate: the accessible challenge is always rate limited (5 per 15 min per address and device) and
+  costs 4x proof of work; adaptive proof of work grows with per-client failures, capped at
+  `ADAPTIVE_POW_MAX`; account keys are NFKC-normalised for failure counting.
+- Trace check: non-finite and oversized traces rejected; key traces must step plausibly and end on
+  the claimed angle or scale; replay detection covers keyboard traces.
+- Puzzles: tighter rotate, ring and scale tolerances; keypath and gobang no longer leak the answer
+  through colour or stacking order.
+- Web: validated challenge responses, CSP-safe constructable stylesheets, more automation probes,
+  `isTrusted` on more events, proof-of-work deadline scales with difficulty.
+- Checkbox level (opt-in, `createKelid({ checkbox: true })`): an "I'm not a robot" box between `pow`
+  and `captcha` (risk score 45 to 59, `risk.config.checkbox`), also via `minLevel: 'checkbox'`.
+  One-time HMAC-bound challenge with proof of work; the answer carries input type, click, box size,
+  view time and the pointer approach, all validated strictly. Doubtful answers (too fast, synthetic
+  approach, another network or user agent, untrusted signal, keyboard or touch at elevated risk)
+  escalate to a puzzle (`challenge_required`, `level: 'captcha'`, no reason) instead of failing; at
+  most 3 escalations per device and address in 15 minutes. A checkbox proof never grants a clearance.
+- Gate: `passOutOfBand` for people who cannot solve puzzles (call only after your own SMS or e-mail
+  verification; single-use pass, 3 per hour per account and address).
+- Web: `<kelid-captcha level="checkbox">` (accessible `role="checkbox"`, localized in every locale),
+  `escalate()` to move the same element on to a puzzle, `isCheckbox`, validated checkbox challenges.
+- Kelid verdicts have a third reason, `escalate`; `KelidInput` gains `touch`; `RequestInfo` takes
+  an optional `userAgent`; `RiskLevel` gains `checkbox`.
+
 ## 0.1.0
 
 First release.

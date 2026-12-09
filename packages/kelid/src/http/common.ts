@@ -20,6 +20,8 @@ export interface HandlerResponse {
 export interface RequestInfo {
   /** The client address; use `clientIp(req, { trustProxy })`. */
   readonly ip: string;
+  /** The client's user agent: lets a `checkbox` challenge notice that its answer comes from another client. */
+  readonly userAgent?: string | undefined;
 }
 
 export interface ChallengeHandlerOptions {
@@ -61,7 +63,11 @@ export async function handleChallengeRequest(
   if (input.level !== undefined && !KELID_LEVELS.includes(input.level as KelidLevel))
     return bad('invalid level');
   const deviceId = input.deviceId;
-  if (deviceId !== undefined && (typeof deviceId !== 'string' || deviceId.length > 128)) {
+  // Empty is refused like in `parseSignals`: it would bind every such client to one shared `dev:`.
+  if (
+    deviceId !== undefined &&
+    (typeof deviceId !== 'string' || deviceId.length === 0 || deviceId.length > 128)
+  ) {
     return bad('invalid deviceId');
   }
   if (input.accessible !== undefined && typeof input.accessible !== 'boolean') {
@@ -73,7 +79,15 @@ export async function handleChallengeRequest(
 
   try {
     const challenge = isGate(source)
-      ? await source.challenge({ action, ip: request.ip, deviceId, avoid, level, accessible })
+      ? await source.challenge({
+          action,
+          ip: request.ip,
+          deviceId,
+          avoid,
+          level,
+          accessible,
+          userAgent: request.userAgent,
+        })
       : await source.challenge({
           action,
           bindTo: deviceId !== undefined ? `dev:${deviceId}` : `ip:${request.ip}`,

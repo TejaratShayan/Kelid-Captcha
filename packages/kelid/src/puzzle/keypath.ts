@@ -58,9 +58,11 @@ export function generateKeypath(rng: Rng): GeneratedPuzzle {
   const targetLane = perm[keyLane]!;
 
   const baseHue = rng.between(0, 360);
-  // Draw the 3 curved paths (draw the key's path last so crossings are crystal clear).
-  const drawOrder = [0, 1, 2].filter((i) => i !== keyLane);
-  drawOrder.push(keyLane);
+  // All paths share one colour and are stacked in random order: neither a colour match between
+  // the two ends nor "the path on top at a crossing is the key's" gives the answer away. A person
+  // follows the smooth curves; a bot has to trace them.
+  const pathColor = iconColor(rng, baseHue);
+  const drawOrder = rng.shuffle([0, 1, 2]);
 
   for (const i of drawOrder) {
     const start: Point = { x: leftX, y: lanes[i]! };
@@ -69,7 +71,6 @@ export function generateKeypath(rng: Rng): GeneratedPuzzle {
     const mid2Y = rng.between(30, height - 30);
     const c1: Point = { x: width * rng.between(0.32, 0.44), y: mid1Y };
     const c2: Point = { x: width * rng.between(0.56, 0.68), y: mid2Y };
-    const pathColor = iconColor(rng, (baseHue + i * 115) % 360);
     drawTube(raster, start, c1, c2, end, pathColor);
   }
 

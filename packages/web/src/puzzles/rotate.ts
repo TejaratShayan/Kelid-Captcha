@@ -1,5 +1,5 @@
 import { angleAround, TraceRecorder } from '../trace.js';
-import { el, picture, type PuzzleContext, type PuzzleView } from './common.js';
+import { el, isPrimaryPress, picture, type PuzzleContext, type PuzzleView } from './common.js';
 
 const STEP = 5;
 const STEP_BIG = 15;
@@ -102,7 +102,7 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
 
   disc.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || !isPrimaryPress(event)) return;
     disc.setPointerCapture?.(event.pointerId);
     useMode('pointer');
     drag = { last: pointerAngle(event), pointerId: event.pointerId };
@@ -129,6 +129,11 @@ export function createRotatePuzzle(ctx: PuzzleContext): PuzzleView {
   disc.addEventListener('pointerup', end);
   disc.addEventListener('pointercancel', end);
   disc.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!disabled) ctx.onConfirm();
+      return;
+    }
     const step = event.shiftKey ? STEP_BIG : STEP;
     if (event.key === 'ArrowRight' || event.key === 'ArrowUp') turn(step, event.timeStamp);
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') turn(-step, event.timeStamp);

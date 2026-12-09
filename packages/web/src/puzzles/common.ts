@@ -15,6 +15,8 @@ export interface PuzzleView {
   readonly element: HTMLElement;
   /** Busy (loading, solving): the puzzle ignores input and drops any gesture in progress. */
   setDisabled(disabled: boolean): void;
+  /** Checkbox only: the answer was accepted. */
+  setSolved?(solved: boolean): void;
   /** Releases listeners and drops state; nothing may outlive the puzzle. */
   destroy(): void;
 }
@@ -38,6 +40,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   }
   return node;
 }
+
+/** A press that starts a gesture: the primary mouse button, or any touch/pen contact. */
+export const isPrimaryPress = (event: PointerEvent): boolean =>
+  event.pointerType !== 'mouse' || event.button === 0;
 
 export const pct = (value: number, of: number): string => `${(value / of) * 100}%`;
 export const round1 = (value: number): number => Math.round(value * 10) / 10;

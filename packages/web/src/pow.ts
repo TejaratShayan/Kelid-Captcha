@@ -31,8 +31,8 @@ export function searchPow(
   const rotr = (x: number, n: number): number => (x >>> n) | (x << (32 - n));
 
   const prefix = new TextEncoder().encode(challenge.salt);
-  // Message = salt + up to 8 digits, padded to whole 64-byte blocks (at most a few blocks).
-  const maxLength = prefix.length + 8;
+  // Message = salt + the digits of the largest number, padded to whole 64-byte blocks.
+  const maxLength = prefix.length + String(Math.max(0, challenge.maxNumber)).length;
   const blocks = Math.ceil((maxLength + 9) / 64);
   const message = new Uint8Array(blocks * 64);
   message.set(prefix);
@@ -132,6 +132,10 @@ export class PowFailedError extends Error {
 }
 
 const TIMEOUT_MS = 30_000;
+/** Time budget for a challenge: 30 s, or more for a large search (assumes >= 100k hashes/s), at most 2 min. */
+export function powDeadlineMs(maxNumber: number): number {
+  return Math.min(120_000, Math.max(TIMEOUT_MS, Math.ceil(maxNumber / 100)));
+}
 const SLICE = 20_000;
 
 function abortReason(signal: AbortSignal | undefined): Error {
@@ -164,8 +168,9 @@ export async function solveSliced(
  * every worker is terminated when the caller aborts.
  */
 export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise<number> {
+  if (signal?.aborted === true) return Promise.reject(abortReason(signal));
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') {
-    return solveSliced(challenge, signal);
+    return solveSliced(challenge, signal, powDeadlineMs(challenge.maxNumber));
   }
   const count = Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
   const source = `const search=${searchPow.toString()};self.onmessage=(e)=>{const d=e.data;self.postMessage({number:search(d.challenge,d.from,d.to)})};`;
@@ -177,7 +182,7 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
   } catch {
     for (const worker of workers) worker.terminate();
     if (url !== undefined) URL.revokeObjectURL(url);
-    return solveSliced(challenge, signal);
+    return solveSliced(challenge, signal, powDeadlineMs(challenge.maxNumber));
   }
   const workerUrl = url;
   return new Promise<number>((resolve, reject) => {
@@ -195,7 +200,7 @@ export function solvePow(challenge: PowChallenge, signal?: AbortSignal): Promise
     const onAbort = (): void => finish(() => reject(abortReason(signal)));
     const timer = setTimeout(
       () => finish(() => reject(new PowFailedError('Proof of work timed out'))),
-      TIMEOUT_MS,
+      powDeadlineMs(challenge.maxNumber),
     );
     if (signal?.aborted === true) return onAbort();
     signal?.addEventListener('abort', onAbort, { once: true });

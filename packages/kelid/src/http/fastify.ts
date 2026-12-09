@@ -48,7 +48,7 @@ export function kelidFastify(
     const result = await handleChallengeRequest(
       options.kelid,
       request.body,
-      { ip: clientIp(request, options) },
+      { ip: clientIp(request, options), userAgent: userAgentOf(request) },
       options,
     );
     return reply
