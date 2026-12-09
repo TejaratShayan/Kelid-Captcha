@@ -5,6 +5,7 @@ export { KelidCaptchaElement, type KelidErrorDetail, type ResetReason } from './
 export {
   createKelidClient,
   EXPIRY_MARGIN_MS,
+  isAccessible,
   isPuzzle,
   KelidRequestError,
   msLeft,
@@ -38,6 +39,7 @@ export interface KelidCaptchaAttributes {
   level?: 'captcha' | 'pow';
   field?: string;
   manual?: boolean | string;
+  accessible?: boolean | string;
 }
 
 /** Registers `<kelid-captcha>` (a no-op when it is already defined). */

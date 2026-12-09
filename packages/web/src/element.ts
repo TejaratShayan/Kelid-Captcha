@@ -1,6 +1,7 @@
 import {
   createKelidClient,
   EXPIRY_MARGIN_MS,
+  isAccessible,
   isPuzzle,
   type KelidClient,
   KelidRequestError,
@@ -17,6 +18,7 @@ import {
 } from './i18n.js';
 import { solvePow } from './pow.js';
 import { el, type PuzzleView } from './puzzles/common.js';
+import { createAccessiblePuzzle } from './puzzles/accessible.js';
 import { createIconsPuzzle } from './puzzles/icons.js';
 import { createLinkPuzzle } from './puzzles/link.js';
 import { createRotatePuzzle } from './puzzles/rotate.js';
@@ -24,6 +26,7 @@ import { createSliderPuzzle } from './puzzles/slider.js';
 import { collectSignals } from './signals.js';
 import { STYLES } from './styles.js';
 import type {
+  AccessibleAnswer,
   ClientSignals,
   KelidChallenge,
   KelidSolution,
@@ -61,7 +64,15 @@ type State = 'idle' | 'loading' | 'ready' | 'solving' | 'solved' | 'error';
  * request, the proof-of-work workers and the timers.
  */
 export class KelidCaptchaElement extends HTMLElement {
-  static readonly observedAttributes = ['endpoint', 'action', 'locale', 'theme', 'level', 'field'];
+  static readonly observedAttributes = [
+    'endpoint',
+    'action',
+    'locale',
+    'theme',
+    'level',
+    'field',
+    'accessible',
+  ];
 
   readonly #root: ShadowRoot;
   #client: KelidClient | undefined;
@@ -70,7 +81,8 @@ export class KelidCaptchaElement extends HTMLElement {
 
   #state: State = 'idle';
   #challenge: (KelidChallenge & { deadline: number }) | undefined;
-  #answer: PuzzleAnswer | undefined;
+  #answer: PuzzleAnswer | AccessibleAnswer | undefined;
+  #accessibleMode = false;
   #solution: KelidSolution | undefined;
   #view: PuzzleView | undefined;
   #notice: ResetReason | undefined;
@@ -116,6 +128,13 @@ export class KelidCaptchaElement extends HTMLElement {
     'data-testid': 'kelid-verified',
   });
   readonly #helpText = el('p', { class: 'help', hidden: true });
+  readonly #accessibleToggle = el('button', {
+    type: 'button',
+    class: 'btn',
+    part: 'button',
+    hidden: true,
+    'data-testid': 'kelid-accessible-toggle',
+  });
   readonly #refresh = el('button', {
     type: 'button',
     class: 'btn',
@@ -144,9 +163,10 @@ export class KelidCaptchaElement extends HTMLElement {
       this.#status,
       this.#verified,
       this.#helpText,
-      el('div', { class: 'footer' }, this.#refresh, this.#confirm),
+      el('div', { class: 'footer' }, this.#accessibleToggle, this.#refresh, this.#confirm),
     );
     this.#root.append(style, this.#container);
+    this.#accessibleToggle.addEventListener('click', () => void this.#toggleAccessible());
     this.#refresh.addEventListener('click', () => void this.refresh());
     this.#confirm.addEventListener('click', () => void this.#submit());
   }
@@ -192,6 +212,13 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#solution = undefined;
     this.#attempt = reason === undefined ? 1 : this.#attempt + 1;
     return this.#load({ notice: reason });
+  }
+
+  async #toggleAccessible(): Promise<void> {
+    if (this.#state === 'loading' || this.#state === 'solving') return;
+    this.#accessibleMode = !this.#accessibleMode;
+    this.#solution = undefined;
+    await this.#load({});
   }
 
   /** "Another puzzle": a puzzle of a different type. */
@@ -288,14 +315,15 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#view?.setDisabled(true);
     try {
       const challenge = await this.#clientOrCreate.challenge({
-        ...(options.avoid !== undefined && { avoid: options.avoid }),
+        ...(options.avoid !== undefined && !this.#accessibleMode && { avoid: options.avoid }),
+        ...(this.#accessibleMode && { accessible: true }),
         signal: controller.signal,
       });
       // A newer request (or a disconnect) superseded this one: never let a late response win.
       if (sequence !== this.#sequence) return;
       this.#challenge = challenge;
       this.#startPow(challenge);
-      if (!isPuzzle(challenge)) {
+      if (!isPuzzle(challenge) && !isAccessible(challenge)) {
         // The invisible level: only proof of work, solved without any interaction.
         await this.#finish(sequence);
         return;
@@ -325,7 +353,23 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#puzzleBox.replaceChildren();
     this.#view = undefined;
     const challenge = this.#challenge;
-    if (challenge === undefined || !isPuzzle(challenge)) return;
+    if (challenge === undefined) return;
+    if (isAccessible(challenge)) {
+      const view = createAccessiblePuzzle({
+        challenge,
+        messages: this.messages,
+        locale: this.#locale,
+        onChange: (answer) => {
+          this.#answer = answer;
+          this.#render();
+        },
+        onConfirm: () => void this.#submit(),
+      });
+      this.#view = view;
+      this.#puzzleBox.append(view.element);
+      return;
+    }
+    if (!isPuzzle(challenge)) return;
     const context = {
       challenge,
       messages: this.messages,
@@ -485,7 +529,15 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#container.setAttribute('aria-busy', String(busy));
     this.#title.textContent = m.title;
     const type = this.#challenge?.type;
-    this.#text.textContent = type === undefined || this.#state === 'solved' ? '' : m[type].text;
+    const isAcc = this.#challenge?.accessible === true;
+    this.#text.textContent =
+      this.#state === 'solved'
+        ? ''
+        : isAcc
+          ? m.accessible.text
+          : type === undefined
+            ? ''
+            : m[type].text;
     this.#text.hidden = this.#text.textContent === '';
 
     const noteText =
@@ -505,6 +557,16 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#puzzleBox.hidden = this.#state === 'solved' || this.#state === 'error';
 
     const hasPuzzle = this.#challenge !== undefined && this.#challenge.level === 'captcha';
+    const showAccessibleToggle =
+      this.hasAttribute('accessible') &&
+      this.getAttribute('accessible') !== 'false' &&
+      this.getAttribute('level') !== 'pow';
+    this.#accessibleToggle.textContent = this.#accessibleMode
+      ? m.accessible.visual
+      : m.accessible.toggle;
+    this.#accessibleToggle.disabled = busy;
+    this.#accessibleToggle.hidden =
+      !showAccessibleToggle || this.#state === 'solved' || this.#state === 'error' || !hasPuzzle;
     this.#refresh.textContent = this.#state === 'error' ? m.retry : m.refresh;
     this.#refresh.disabled = busy;
     this.#refresh.hidden = this.#state === 'solved' || (!hasPuzzle && this.#state !== 'error');

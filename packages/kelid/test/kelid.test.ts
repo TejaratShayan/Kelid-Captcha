@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createKelid, KELID_TYPES, memoryStore, solvePow, type KelidType } from '../src/index.js';
+import {
+  createKelid,
+  KELID_TYPES,
+  KelidError,
+  memoryStore,
+  solvePow,
+  type KelidType,
+} from '../src/index.js';
 import { fakeClock, humanAnswer, knownPuzzle, SECRET, solve } from './support.js';
 
 function setup(extra: Partial<Parameters<typeof createKelid>[0]> = {}) {
@@ -238,6 +245,49 @@ describe('verify', () => {
       { event: 'challenge', type: 'rotate' },
       { event: 'verify', type: 'rotate', outcome: 'ok' },
     ]);
+  });
+
+  it('supports opt-in accessible non-visual challenges (disabled by default, normalizes digits, enforces PoW + minSolveMs)', async () => {
+    const disabled = setup();
+    await expect(disabled.kelid.challenge({ action: 'login', accessible: true })).rejects.toThrow(
+      KelidError,
+    );
+
+    const { kelid, store, clock } = setup({ accessible: true, locale: 'fa' });
+    expect(kelid.accessibleEnabled).toBe(true);
+    const challenge = await kelid.challenge({ action: 'login', accessible: true });
+    expect(challenge.accessible).toBe(true);
+    expect(typeof challenge.prompt).toBe('string');
+    expect(challenge.prompt?.length).toBeGreaterThan(5);
+    expect(challenge.image).toBeUndefined();
+
+    // Read expected normalized answer from the store (never sent to client).
+    const stored = JSON.parse((await store.get(`challenge:${challenge.id}`)) ?? '{}') as {
+      puzzle: { kind: string; expected: string };
+    };
+    expect(stored.puzzle.kind).toBe('accessible');
+    const powNumber = challenge.pow === undefined ? 0 : (solvePow(challenge.pow) ?? 0);
+
+    // Too fast is still rejected.
+    const fast = await kelid.verify(
+      { id: challenge.id, powNumber, text: stored.puzzle.expected, input: 'keyboard' },
+      { action: 'login' },
+    );
+    expect(fast).toEqual({ ok: false, reason: 'invalid' });
+
+    // Issue another and answer with Persian digits / uppercase / whitespace.
+    const c2 = await kelid.challenge({ action: 'login', accessible: true });
+    const stored2 = JSON.parse((await store.get(`challenge:${c2.id}`)) ?? '{}') as {
+      puzzle: { expected: string };
+    };
+    const pow2 = c2.pow === undefined ? 0 : (solvePow(c2.pow) ?? 0);
+    const persianText = `  ${stored2.puzzle.expected.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)] ?? d)}  `;
+    clock.advance(2000);
+    const ok = await kelid.verify(
+      { id: c2.id, powNumber: pow2, text: persianText, input: 'keyboard' },
+      { action: 'login' },
+    );
+    expect(ok.ok).toBe(true);
   });
 });
 

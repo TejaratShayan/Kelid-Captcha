@@ -19,5 +19,17 @@ await build({
   minify: true,
   legalComments: 'none',
 });
-const size = statSync(`${root}dist/kelid.min.js`).size;
-console.log(`dist/kelid.min.js ${(size / 1024).toFixed(1)} KB`);
+await build({
+  entryPoints: [`${root}src/all.ts`],
+  outfile: `${root}dist/kelid.all.min.js`,
+  bundle: true,
+  format: 'esm',
+  target: 'es2020',
+  minify: true,
+  legalComments: 'none',
+});
+const coreSize = statSync(`${root}dist/kelid.min.js`).size;
+const allSize = statSync(`${root}dist/kelid.all.min.js`).size;
+console.log(
+  `dist/kelid.min.js ${(coreSize / 1024).toFixed(1)} KB | dist/kelid.all.min.js ${(allSize / 1024).toFixed(1)} KB`,
+);

@@ -63,17 +63,22 @@ export async function handleChallengeRequest(
   if (deviceId !== undefined && (typeof deviceId !== 'string' || deviceId.length > 128)) {
     return bad('invalid deviceId');
   }
+  if (input.accessible !== undefined && typeof input.accessible !== 'boolean') {
+    return bad('invalid accessible');
+  }
   const avoid = input.avoid as KelidType | undefined;
   const level = input.level as KelidLevel | undefined;
+  const accessible = input.accessible as boolean | undefined;
 
   try {
     const challenge = isGate(source)
-      ? await source.challenge({ action, ip: request.ip, deviceId, avoid, level })
+      ? await source.challenge({ action, ip: request.ip, deviceId, avoid, level, accessible })
       : await source.challenge({
           action,
           bindTo: deviceId !== undefined ? `dev:${deviceId}` : `ip:${request.ip}`,
           ...(avoid !== undefined && { avoid }),
           ...(level !== undefined && { level }),
+          ...(accessible !== undefined && { accessible }),
         });
     return { status: 200, headers: NO_STORE, body: challenge };
   } catch (error) {
@@ -91,6 +96,13 @@ export function errorResponse(error: unknown): HandlerResponse {
       status: 429,
       headers: { ...NO_STORE, 'Retry-After': String(error.retryAfterSeconds ?? 2) },
       body: { error: 'rate_limited', retryAfterSeconds: error.retryAfterSeconds ?? 2 },
+    };
+  }
+  if (error instanceof KelidError && error.code === 'config') {
+    return {
+      status: 400,
+      headers: NO_STORE,
+      body: { error: 'bad_request', message: error.message },
     };
   }
   return { status: 500, headers: NO_STORE, body: { error: 'internal' } };

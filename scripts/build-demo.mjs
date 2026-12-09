@@ -54,7 +54,10 @@ for (const [, locale, fn] of generators) {
 
 writeFileSync(join(outDir, 'puzzles.json'), JSON.stringify(pool));
 copyFileSync(join(root, 'demo', 'src', 'index.html'), join(outDir, 'index.html'));
-copyFileSync(join(root, 'packages', 'web', 'dist', 'kelid.min.js'), join(outDir, 'kelid.min.js'));
+copyFileSync(
+  join(root, 'packages', 'web', 'dist', 'kelid.all.min.js'),
+  join(outDir, 'kelid.min.js'),
+);
 copyFileSync(join(root, 'docs', 'images', 'kelid-icon.png'), join(outDir, 'kelid-icon.png'));
 
 await build({

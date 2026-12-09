@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { checkPow, POW_ALGORITHM, powDigest } from './pow.js';
+import { generateAccessibleChallenge } from './puzzle/accessible.js';
 import { isPuzzleAnswerCorrect } from './puzzle/answer-check.js';
 import type { PromptLocale } from './puzzle/icons.js';
 import { toDataUrl } from './puzzle/png.js';
@@ -24,10 +25,10 @@ import {
 
 /** What happened, for metrics and logs. Never contains the answer or a user identifier. */
 export type KelidEvent =
-  | { readonly event: 'challenge'; readonly type: KelidType | 'none' }
+  | { readonly event: 'challenge'; readonly type: KelidType | 'accessible' | 'none' }
   | {
       readonly event: 'verify';
-      readonly type: KelidType | 'none';
+      readonly type: KelidType | 'accessible' | 'none';
       /** `unknown`: no such challenge (expired, used or never issued). Others: why it failed. */
       readonly outcome:
         | 'ok'
@@ -54,6 +55,12 @@ export interface KelidOptions {
   readonly types?: readonly KelidType[];
   /** Language of the prompt drawn into the `icons` picture: `en` (default) or `fa`. */
   readonly locale?: PromptLocale;
+  /**
+   * Opt-in non-visual text/spoken challenge for screen-reader and low-vision users (WCAG).
+   * Default `false`: only enable if you accept that non-visual text prompts are easier for LLM
+   * solvers and rely primarily on PoW, rate limiting, and risk scoring.
+   */
+  readonly accessible?: boolean;
   /**
    * Per-deployment style secret that tunes the look of the pictures (palettes, scene mix, grain,
    * glyph set). Default: derived from `secret`. Set it explicitly to rotate the look without
@@ -98,6 +105,8 @@ export interface ChallengeRequest {
   readonly type?: KelidType;
   /** `captcha` (default): a puzzle and proof of work. `pow`: proof of work only (needs `pow` enabled). */
   readonly level?: KelidLevel;
+  /** Request an accessible non-visual text/spoken challenge (requires `accessible: true` in `createKelid`). */
+  readonly accessible?: boolean;
 }
 
 export interface VerifyContext {
@@ -120,6 +129,8 @@ export interface Kelid {
   readonly ttlSeconds: number;
   /** Is proof of work switched on (the `pow` level exists only then)? */
   readonly powEnabled: boolean;
+  /** Is the opt-in accessible non-visual challenge mode enabled? */
+  readonly accessibleEnabled: boolean;
   /** The look of this installation (see `deriveStyle`). */
   readonly style: StyleProfile;
   /** Releases any background puzzle worker threads (optional cleanup on shutdown). */
@@ -249,24 +260,47 @@ export function createKelid(options: KelidOptions): Kelid {
     if (level === 'pow' && powMax === undefined) {
       throw new KelidError('The pow level needs proof of work to be enabled', 'config');
     }
-    const puzzle = level === 'captcha' ? await source(await pickType(request, bind)) : undefined;
+    const accessible = request.accessible === true && level === 'captcha';
+    if (request.accessible === true && options.accessible !== true) {
+      throw new KelidError('Accessible challenges are disabled', 'config');
+    }
+    let puzzle: GeneratedPuzzle | undefined;
+    let accessibleChallenge: { readonly prompt: string; readonly expected: string } | undefined;
+    if (level === 'captcha') {
+      if (accessible) {
+        accessibleChallenge = generateAccessibleChallenge(options.locale ?? 'en');
+      } else {
+        puzzle = await source(await pickType(request, bind));
+      }
+    }
+    const storedAnswer: PuzzleAnswer | null =
+      accessibleChallenge !== undefined
+        ? { kind: 'accessible', expected: accessibleChallenge.expected }
+        : (puzzle?.answer ?? null);
     const stored: StoredChallenge = {
       action: request.action,
       bind,
       level,
       pow,
       issuedAtMs,
-      puzzle: puzzle?.answer ?? null,
-      puzzleMac: puzzle === undefined ? null : puzzleMac(id, puzzle.answer),
+      puzzle: storedAnswer,
+      puzzleMac: storedAnswer === null ? null : puzzleMac(id, storedAnswer),
     };
     // NX: a (practically impossible) id collision must never overwrite a pending challenge.
     if (!(await store.set(`challenge:${id}`, JSON.stringify(stored), ttl, { nx: true }))) {
       throw new KelidError('Could not store the challenge', 'store');
     }
-    emit({ event: 'challenge', type: puzzle?.type ?? 'none' });
+    emit({
+      event: 'challenge',
+      type: accessibleChallenge !== undefined ? 'accessible' : (puzzle?.type ?? 'none'),
+    });
     return {
       id,
       level,
+      ...(accessibleChallenge !== undefined && {
+        accessible: true as const,
+        prompt: accessibleChallenge.prompt,
+      }),
       ...(puzzle !== undefined && {
         type: puzzle.type,
         image: toDataUrl(puzzle.image),
@@ -319,6 +353,11 @@ export function createKelid(options: KelidOptions): Kelid {
       if (!checkPow(stored.pow, solution.powNumber)) return { outcome: 'pow' };
     }
     if (stored.level === 'pow' || answer === null) return { outcome: 'ok' };
+    if (answer.kind === 'accessible') {
+      if (!isPuzzleAnswerCorrect(answer, solution)) return { outcome: 'wrong' };
+      if (clock() - stored.issuedAtMs < minSolveMs) return { outcome: 'too-fast' };
+      return { outcome: 'ok' };
+    }
     if (solution.type !== answer.kind || !isPuzzleAnswerCorrect(answer, solution)) {
       return { outcome: 'wrong' };
     }
@@ -376,7 +415,7 @@ export function createKelid(options: KelidOptions): Kelid {
       ...(verdict.finding !== undefined && { finding: verdict.finding }),
     });
     if (verdict.outcome !== 'ok') {
-      if (stored.bind !== '-' && type !== 'none') {
+      if (stored.bind !== '-' && type !== 'none' && type !== 'accessible') {
         try {
           await store.set(`last:${stored.bind}`, type, LAST_FAILED_TTL_SECONDS);
         } catch {
@@ -385,9 +424,10 @@ export function createKelid(options: KelidOptions): Kelid {
       }
       return { ok: false, reason: 'invalid' };
     }
+    const proofType = stored.puzzle?.kind === 'accessible' ? undefined : stored.puzzle?.kind;
     return {
       ok: true,
-      proof: mintProof(stored.action, stored.level, stored.puzzle?.kind, context.bindTo, clock()),
+      proof: mintProof(stored.action, stored.level, proofType, context.bindTo, clock()),
     };
   }
 
@@ -396,6 +436,7 @@ export function createKelid(options: KelidOptions): Kelid {
     verify,
     ttlSeconds: ttl,
     powEnabled: powMax !== undefined,
+    accessibleEnabled: options.accessible === true,
     style,
     close: () => generator.close(),
   };
@@ -473,7 +514,23 @@ export function parseSolution(raw: unknown): KelidSolution | undefined {
       trace.push({ t: s?.t as number, x: sx, y: sy });
     }
   }
-  return { id: body.id, powNumber: powNumber as number, type, x, y, angle, taps, input, trace };
+  let text: string | undefined;
+  if (body.text !== undefined) {
+    if (typeof body.text !== 'string' || body.text.length > 128) return undefined;
+    text = body.text;
+  }
+  return {
+    id: body.id,
+    powNumber: powNumber as number,
+    type,
+    x,
+    y,
+    angle,
+    taps,
+    text,
+    input,
+    trace,
+  };
 }
 
 function safeEqual(a: string, b: string): boolean {

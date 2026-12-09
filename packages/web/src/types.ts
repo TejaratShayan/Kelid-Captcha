@@ -17,6 +17,8 @@ export interface KelidChallenge {
   readonly id: string;
   readonly level: KelidLevel;
   readonly type?: KelidType;
+  readonly accessible?: true;
+  readonly prompt?: string;
   readonly image?: string;
   readonly piece?: string;
   readonly width?: number;
@@ -48,10 +50,24 @@ export interface PuzzleAnswer {
   readonly trace: readonly TraceSample[];
 }
 
+/** Answer to an accessible non-visual challenge. */
+export interface AccessibleAnswer {
+  readonly text: string;
+  readonly input: 'keyboard';
+}
+
 /** What the browser sends to your server. */
 export interface KelidSolution extends Partial<PuzzleAnswer> {
   readonly id: string;
   readonly powNumber: number;
+  readonly text?: string;
+}
+
+/** An accessible non-visual challenge as the UI needs it. */
+export interface AccessibleChallenge extends KelidChallenge {
+  readonly accessible: true;
+  readonly prompt: string;
+  readonly deadline: number;
 }
 
 /** A puzzle challenge as the UI needs it (type and picture present). */

@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
-  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~43%20KB-2457d6?style=flat-square" alt="@kelid/web bundle size ~43 KB" />
+  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~47%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~47 KB" />
   <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
 
@@ -491,7 +491,8 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `store`       | required                             | A `KelidStore`.                                                                                                      |
 | `ttlSeconds`  | `120`                                | Lifetime of a challenge (10 to 3600).                                                                                |
 | `types`       | all six                              | Puzzle types in rotation.                                                                                            |
-| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture: `en` or `fa`.                                               |
+| `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture (and accessible prompts): `en` or `fa`.                      |
+| `accessible`  | `false`                              | Opt-in non-visual text/spoken challenge (WCAG) for screen-reader users; see [Accessibility](#accessibility).         |
 | `styleSecret` | from `secret`                        | Per-deployment look (see above).                                                                                     |
 | `pow`         | `{ difficulty: 100000 }`             | Largest secret number (expected work is half). `false` switches proof of work off.                                   |
 | `trace`       | on                                   | `false` switches the motion check off; `{ limits: { ... } }` tunes `TRACE_LIMITS` (e.g. `minDragDurationMs`).        |
@@ -610,9 +611,19 @@ Variables: `--kelid-bg`, `--kelid-surface`, `--kelid-fg`, `--kelid-muted`, `--ke
 
 ## Internationalisation
 
-Nine languages are built into `@kelid/web`: English (`en`), Persian (`fa`, RTL), Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`). Set `locale="..."` or rely on the page `lang` attribute.
+Core `@kelid/web` bundles English (`en`) and Persian (`fa`, RTL) to stay lean (`~47 KB` minified). Seven additional locales — Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`) — are shipped in the tree-shakeable `@kelid/web/locales` subpath (or pre-registered in `@kelid/web/bundle-all` / `dist/kelid.all.min.js` for zero-build `<script>` usage). Set `locale="..."` or rely on the page `lang` attribute.
 
-Register any additional language pack at runtime (both in the browser and for the server `icons` prompt):
+```js
+// Load only the extra locale(s) you need, or register all 7 at once:
+import { registerLocale } from '@kelid/web';
+import { ar, registerAllLocales } from '@kelid/web/locales';
+
+registerLocale('ar', ar, 'rtl');
+// Or register all 7 extra locales (ar, tr, de, fr, es, ru, zh):
+registerAllLocales();
+```
+
+Register any custom language pack at runtime (both in the browser and for the server `icons` prompt):
 
 ```js
 // Browser (@kelid/web): register a new locale with optional RTL direction
@@ -651,8 +662,7 @@ language on the server with `createKelid({ locale })`.
   and 40 px or larger targets; instructions are plain text, not only part of the picture.
 - Pointer events cover mouse, pen and touch. Keyboard input is marked `input: keyboard` and has a weaker
   trace, which the server accepts under its own rules.
-- **There is no audio or non-visual alternative.** A user who cannot solve any visual puzzle must be
-  offered another way (support, a different flow). Plan for that.
+- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt (in `en` or `fa`) with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring.
 
 ## Browser support
 
@@ -676,7 +686,7 @@ one at a time (`npm run bench`):
 | `shadow` | 40.1      | 67.1   | 29.9       |
 
 Numbers vary with hardware: run `npm run bench` for yours. Verification is a store round trip plus a
-SHA-256, well under a millisecond of CPU. The browser bundle is about 42 KB minified.
+SHA-256, well under a millisecond of CPU. The core browser bundle (`en` + `fa`) is about 47 KB minified (`dist/kelid.all.min.js` with all 9 locales is ~79 KB).
 
 ## FAQ
 
@@ -712,10 +722,12 @@ implemented by any client.
 
 ```sh
 npm install
-npm run build      # kelid and @kelid/web
-npm test           # vitest (set REDIS_URL to also run the store contract on a real server)
+npm run build         # kelid and @kelid/web
+npm test              # vitest (set REDIS_URL to also run the store contract on a real server)
+npm run test:coverage # vitest with v8 coverage report (text + lcov)
+npm run test:e2e      # Playwright real-browser Chromium E2E tests (run after build)
 npm run lint
-npm run bench      # per-type generation time
+npm run bench         # per-type generation time
 ```
 
 ## License
