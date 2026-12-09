@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+Security hardening after a full review (puzzles, trace check, gate, web client).
+
+- Breaking: `kelidWeb` and `kelidWebGate` require `ip` or `trustProxy: true` (a fetch `Request`
+  has no client address; before, every client shared the bucket `unknown`).
+- Breaking: `scale` is no longer in the default `types` (`DEFAULT_KELID_TYPES`); its one-number
+  answer is guessed about 10% of the time.
+- Risk: `webdriver` and `untrusted` signals weigh 60 (puzzle level on their own).
+- Gate: the accessible challenge is always rate limited (5 per 15 min per address and device) and
+  costs 4x proof of work; adaptive proof of work grows with per-client failures, capped at
+  `ADAPTIVE_POW_MAX`; account keys are NFKC-normalised for failure counting.
+- Trace check: non-finite and oversized traces rejected; key traces must step plausibly and end on
+  the claimed angle or scale; replay detection covers keyboard traces.
+- Puzzles: tighter rotate, ring and scale tolerances; keypath and gobang no longer leak the answer
+  through colour or stacking order.
+- Web: validated challenge responses, CSP-safe constructable stylesheets, more automation probes,
+  `isTrusted` on more events, proof-of-work deadline scales with difficulty.
+
 ## 0.1.0
 
 First release.

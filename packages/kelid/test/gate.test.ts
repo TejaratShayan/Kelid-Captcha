@@ -279,7 +279,9 @@ describe('scenario: bots', () => {
     expect((await refusal(w.gate.enforce(req))).details.level).toBe('captcha');
     const solution = await w.solved(req);
     expect((await w.gate.enforce({ ...req, solution })).level).toBe('captcha');
-    expect((await refusal(w.gate.enforce(req))).code).toBe('challenge_required');
+    // No clearance: the next request is refused again (a declared automation client may even be
+    // blocked outright once the request velocity adds up).
+    expect(['challenge_required', 'blocked']).toContain((await refusal(w.gate.enforce(req))).code);
   });
 });
 

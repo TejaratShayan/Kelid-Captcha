@@ -14,6 +14,15 @@ export const KELID_TYPES = [
 ] as const;
 export type KelidType = (typeof KELID_TYPES)[number];
 
+/**
+ * Types used when `types` is not set: every built-in type except `scale`. A scale answer is one
+ * number, so a blind guess hits about 10% of the time whatever the tolerance; opt in with
+ * `types` only together with tight attempt limits.
+ */
+export const DEFAULT_KELID_TYPES: readonly KelidType[] = KELID_TYPES.filter(
+  (type) => type !== 'scale',
+);
+
 /** What a challenge asks for: proof of work only, or a puzzle (and proof of work). */
 export const KELID_LEVELS = ['pow', 'captcha'] as const;
 export type KelidLevel = (typeof KELID_LEVELS)[number];

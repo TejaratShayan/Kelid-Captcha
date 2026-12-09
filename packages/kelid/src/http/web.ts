@@ -36,6 +36,21 @@ export type KelidWebGateOutcome =
   | { readonly ok: true; readonly result: GateResult }
   | { readonly ok: false; readonly response: Response };
 
+/**
+ * A fetch `Request` carries no client address, so without `ip` or `trustProxy` every client would
+ * share one rate-limit and risk bucket (one attacker could lock everyone out). Refuse that setup.
+ */
+function requireIpSource(options: {
+  trustProxy?: boolean;
+  ip?: (request: Request) => string;
+}): void {
+  if (options.ip === undefined && options.trustProxy !== true) {
+    throw new TypeError(
+      'kelid: kelidWeb/kelidWebGate need `ip: (request) => address` or `trustProxy: true` (a fetch Request has no client address)',
+    );
+  }
+}
+
 function webIp(
   request: Request,
   options: { trustProxy?: boolean; ip?: (request: Request) => string },
@@ -99,6 +114,7 @@ export function kelidWeb(
   source: Kelid | Gate,
   options: KelidWebOptions = {},
 ): (request: Request) => Promise<Response> {
+  requireIpSource(options);
   const maxBodyBytes = options.maxBodyBytes ?? 65_536;
   return async (request: Request): Promise<Response> => {
     if (request.method !== 'POST') {
@@ -143,6 +159,7 @@ export function kelidWeb(
 export function kelidWebGate(
   options: KelidWebGateOptions,
 ): (request: Request, body: Record<string, unknown>) => Promise<KelidWebGateOutcome> {
+  requireIpSource(options);
   return async (request, body) => {
     const requestGate: GateRequest = {
       action: options.action,

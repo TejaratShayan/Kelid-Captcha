@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { KelidChallenge, KelidSolution, KelidType } from '../src/types.js';
 import type { GeneratedPuzzle } from '../src/puzzle/types.js';
 import { humanDrag, humanTaps } from './trace-fixtures.js';
@@ -278,5 +279,19 @@ export async function solve(
   const { solvePow } = await import('../src/pow.js');
   const powNumber = challenge.pow === undefined ? 0 : (solvePow(challenge.pow) ?? 0);
   if (challenge.type === undefined) return { id: challenge.id, powNumber, ...overrides };
-  return { id: challenge.id, powNumber, ...humanAnswer(challenge.type), ...overrides };
+  const answer = humanAnswer(challenge.type);
+  // Every real attempt has its own timing: without this, two solves of the same type would send
+  // the same trace and the server's replay check would (rightly) refuse the second one.
+  let drift = 0;
+  const trace = answer.trace?.map((sample, index) => {
+    if (index > 0) drift += randomInt(0, 3);
+    return { ...sample, t: sample.t + drift };
+  });
+  return {
+    id: challenge.id,
+    powNumber,
+    ...answer,
+    ...(trace !== undefined && { trace }),
+    ...overrides,
+  };
 }

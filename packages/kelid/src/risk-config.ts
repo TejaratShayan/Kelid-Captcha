@@ -81,8 +81,10 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
   signals: {
     newDevice: 15,
     fastFill: 25,
-    webdriver: 40,
-    untrusted: 35,
+    // A client that declares automation, or sends synthetic events, reaches the puzzle level on
+    // its own (captcha threshold 60): a bot that admits it is one gets no cheaper path.
+    webdriver: 60,
+    untrusted: 60,
     missingJs: 30,
     automationUserAgent: 40,
     noDevice: 5,

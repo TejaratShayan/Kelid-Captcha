@@ -3,6 +3,7 @@ export type { ChallengeRequest, Kelid, KelidEvent, KelidOptions, VerifyContext }
 export {
   KELID_FAILURE_REASONS,
   KELID_LEVELS,
+  DEFAULT_KELID_TYPES,
   KELID_TYPES,
   KelidError,
   KelidProof,

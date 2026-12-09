@@ -11,6 +11,7 @@ import { checkTrace, TRACE_LIMITS, type TraceLimits } from './puzzle/trace-check
 import type { GeneratedPuzzle, PuzzleAnswer } from './puzzle/types.js';
 import type { KelidStore } from './store.js';
 import {
+  DEFAULT_KELID_TYPES,
   KELID_TYPES,
   KelidError,
   type KelidChallenge,
@@ -180,7 +181,7 @@ export function createKelid(options: KelidOptions): Kelid {
   if (!Number.isFinite(ttl) || ttl < 10 || ttl > 3600) {
     throw new KelidError('ttlSeconds must be between 10 and 3600', 'config');
   }
-  const types = options.types ?? KELID_TYPES;
+  const types = options.types ?? DEFAULT_KELID_TYPES;
   if (types.length === 0 || types.some((type) => !KELID_TYPES.includes(type))) {
     throw new KelidError('types must be a non-empty subset of the puzzle types', 'config');
   }

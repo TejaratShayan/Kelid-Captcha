@@ -200,3 +200,55 @@ describe('security: gate leaks nothing about why a solution failed', () => {
     expect((error as { body: { reason: string } }).body.reason).toBe('invalid');
   });
 });
+
+describe('security: defaults decided after the review', () => {
+  it('leaves the one-number scale puzzle out of the default types', async () => {
+    const { DEFAULT_KELID_TYPES, KELID_TYPES } = await import('../src/types.js');
+    expect(DEFAULT_KELID_TYPES).not.toContain('scale');
+    expect(DEFAULT_KELID_TYPES.length).toBe(KELID_TYPES.length - 1);
+  });
+
+  it('a client that declares automation reaches the puzzle level on that signal alone', async () => {
+    const w = world();
+    const assessment = await w.risk.assess(
+      'login',
+      { ip: '203.0.113.60' },
+      {
+        signals: { jsOk: true, webdriver: true, fillTimeMs: 4000, deviceId: 'w1' },
+        userAgent: BROWSER,
+      },
+    );
+    expect(assessment.level).toBe('captcha');
+  });
+
+  it('refuses a fetch handler that has no way to know the client address', async () => {
+    const { kelidWeb, kelidWebGate } = await import('../src/http/web.js');
+    const w = world();
+    expect(() => kelidWeb(w.gate)).toThrow(/trustProxy/);
+    expect(() => kelidWebGate({ gate: w.gate, action: 'login' })).toThrow(/trustProxy/);
+    expect(() => kelidWeb(w.gate, { ip: () => '203.0.113.1' })).not.toThrow();
+  });
+
+  it('rate limits the accessible challenge and makes it cost more proof of work', async () => {
+    const clock = fakeClock();
+    const store = memoryStore({ clock });
+    const kelid = createKelid({
+      secret: SECRET,
+      store,
+      clock,
+      puzzleSource: knownPuzzle,
+      pow: { difficulty: 100 },
+      accessible: true,
+    });
+    const risk = createRisk({ store, clock });
+    // challengeLimits: false does not lift the accessible limit.
+    const gate = createGate({ kelid, risk, store, clock, challengeLimits: false });
+    const ask = () => gate.challenge({ action: 'login', ip: '203.0.113.70', accessible: true });
+    const first = await ask();
+    expect(first.pow?.maxNumber).toBe(400);
+    for (let i = 1; i < 5; i += 1) await ask();
+    await expect(ask()).rejects.toMatchObject({ code: 'rate_limited' });
+    // A picture puzzle for the same address is still available.
+    await expect(gate.challenge({ action: 'login', ip: '203.0.113.70' })).resolves.toBeDefined();
+  });
+});

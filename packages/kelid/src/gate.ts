@@ -122,7 +122,13 @@ export interface Gate {
   challenge(request: ChallengeRequest): Promise<KelidChallenge>;
   readonly kelid: Kelid;
   readonly risk: Risk;
-  readonly limiter: RateLimiter<'challenge:ip' | 'challenge:prefix' | 'challenge:device'>;
+  readonly limiter: RateLimiter<
+    | 'challenge:ip'
+    | 'challenge:prefix'
+    | 'challenge:device'
+    | 'challenge:accessible-ip'
+    | 'challenge:accessible-device'
+  >;
 }
 
 export interface ChallengeRequest {
@@ -144,6 +150,14 @@ const DEFAULT_LIMITS: ChallengeLimits = {
 
 const POW_SCALE_WINDOW_MS = 15 * 60_000;
 
+/**
+ * The accessible (non-visual text) challenge is easier for a machine than a puzzle and the client
+ * chooses it, so it is always rate limited (also when `challengeLimits` is false) and costs more
+ * proof of work: an attacker cannot just pick it to skip the picture.
+ */
+const ACCESSIBLE_LIMIT = { limit: 5, windowSeconds: 15 * 60 };
+const ACCESSIBLE_POW_FACTOR = 4;
+
 const ORDER: Record<RiskLevel, number> = { allow: 0, pow: 1, captcha: 2, block: 3 };
 
 /** Ties the layers together: rate limit, risk score, challenge, verification and clearance. */
@@ -159,6 +173,8 @@ export function createGate(options: GateOptions): Gate {
       'challenge:ip': limits.perIp,
       'challenge:prefix': limits.perIpPrefix,
       'challenge:device': limits.perDevice,
+      'challenge:accessible-ip': ACCESSIBLE_LIMIT,
+      'challenge:accessible-device': ACCESSIBLE_LIMIT,
     },
     ...(options.clock !== undefined && { clock: options.clock }),
     ...(options.onError !== undefined && { onError: options.onError }),
@@ -184,7 +200,7 @@ export function createGate(options: GateOptions): Gate {
   async function scalePow(request: ChallengeRequest): Promise<number | undefined> {
     const base = kelid.powDifficulty;
     if (base === undefined) return undefined;
-    let factor = 1;
+    let factor = request.accessible === true ? ACCESSIBLE_POW_FACTOR : 1;
     try {
       if (await risk.isUnderAttack()) factor *= 3;
       const failures = await risk.failuresSince(
@@ -283,6 +299,15 @@ export function createGate(options: GateOptions): Gate {
           ['challenge:ip', request.ip],
           ['challenge:prefix', ipPrefixOf(request.ip)],
           ['challenge:device', request.deviceId],
+        ]);
+        if (!result.allowed) {
+          throw new KelidGateError('rate_limited', { retryAfterSeconds: result.retryAfterSeconds });
+        }
+      }
+      if (request.accessible === true) {
+        const result = await limiter.consumeAll([
+          ['challenge:accessible-ip', request.ip],
+          ['challenge:accessible-device', request.deviceId],
         ]);
         if (!result.allowed) {
           throw new KelidGateError('rate_limited', { retryAfterSeconds: result.retryAfterSeconds });

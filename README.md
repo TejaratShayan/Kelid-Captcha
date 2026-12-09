@@ -79,7 +79,7 @@ All eleven puzzle types are drawn as raster PNGs directly on your server with no
 | `ring`    | Turn the inner disc until its picture lines up seamlessly with the outer ring.                         |
 | `gobang`  | Move the matching piece onto the empty square to complete a line of three identical shapes.            |
 | `odd`     | Tap the one shape that differs from all the others.                                                    |
-| `scale`   | Resize the shape with a slider (or `-` / `+`) until it exactly fits the dark silhouette.               |
+| `scale`   | Resize the shape with a slider (or `-` / `+`) until it exactly fits the dark silhouette. Opt-in only.  |
 | `keypath` | Follow the curved path from the golden key to the shield at its far end (drag, two taps, or the keys). |
 
 ## Layers of defence
@@ -500,7 +500,7 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `secret`      | required                             | Signs challenges and protects stored answers (16+ characters).                                                       |
 | `store`       | required                             | A `KelidStore`.                                                                                                      |
 | `ttlSeconds`  | `120`                                | Lifetime of a challenge (10 to 3600).                                                                                |
-| `types`       | all six                              | Puzzle types in rotation.                                                                                            |
+| `types`       | all except `scale`                   | Puzzle types in rotation. `scale` (one-number answer, ~10% blind guess) is opt-in.                                   |
 | `locale`      | `en`                                 | Language of the prompt drawn inside the `icons` picture (and accessible prompts): `en` or `fa`.                      |
 | `accessible`  | `false`                              | Opt-in non-visual text/spoken challenge (WCAG) for screen-reader users; see [Accessibility](#accessibility).         |
 | `styleSecret` | from `secret`                        | Per-deployment look (see above).                                                                                     |
@@ -514,18 +514,18 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 `createRisk({ store, config?, clock?, onError? })`: `config` is a deep partial of `RiskConfig`
 (`DEFAULT_RISK_CONFIG`). Highlights:
 
-| Key                             | Default                                                                                               | Meaning                                                                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `thresholds`                    | `pow 30`, `captcha 60`, `block 90`                                                                    | Score bands.                                                                                           |
-| `factors.accountFailures15m`    | 7 per failure, cap 60                                                                                 | Failures counted against the account in 15 minutes (also `24h`: 3, cap 30).                            |
-| `factors.ipFailures15m` / `24h` | 4 cap 45 / 1 cap 20                                                                                   | Same for the address; `ipPrefixFailures15m` 1 cap 30 for the /24 or /48; `deviceFailures15m` 4 cap 40. |
-| `factors.ipVelocity1m`          | 2 per request, cap 30                                                                                 | Requests of this action per address in the last minute.                                                |
-| `factors.distinctSubjectsPerIp` | 3 per extra subject, cap 50                                                                           | Distinct accounts tried from one address in 24 h (device: 4, cap 40).                                  |
-| `signals`                       | `newDevice 15`, `fastFill 25`, `webdriver 40`, `missingJs 30`, `automationUserAgent 40`, `noDevice 5` | Fixed additions.                                                                                       |
-| `minFillTimeMs`                 | `800`                                                                                                 | A form filled faster than this is not a person.                                                        |
-| `attackMode`                    | 300 failures in 5 min, +30                                                                            | Deployment-wide failure rate that adds points to every score.                                          |
-| `degradedPenalty`               | `30`                                                                                                  | Points added when the store cannot be read (fail safe).                                                |
-| `blockRetryAfterSeconds`        | `300`                                                                                                 | `Retry-After` of a block.                                                                              |
+| Key                             | Default                                                                                                               | Meaning                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `thresholds`                    | `pow 30`, `captcha 60`, `block 90`                                                                                    | Score bands.                                                                                           |
+| `factors.accountFailures15m`    | 7 per failure, cap 60                                                                                                 | Failures counted against the account in 15 minutes (also `24h`: 3, cap 30).                            |
+| `factors.ipFailures15m` / `24h` | 4 cap 45 / 1 cap 20                                                                                                   | Same for the address; `ipPrefixFailures15m` 1 cap 30 for the /24 or /48; `deviceFailures15m` 4 cap 40. |
+| `factors.ipVelocity1m`          | 2 per request, cap 30                                                                                                 | Requests of this action per address in the last minute.                                                |
+| `factors.distinctSubjectsPerIp` | 3 per extra subject, cap 50                                                                                           | Distinct accounts tried from one address in 24 h (device: 4, cap 40).                                  |
+| `signals`                       | `newDevice 15`, `fastFill 25`, `webdriver 60`, `untrusted 60`, `missingJs 30`, `automationUserAgent 40`, `noDevice 5` | Fixed additions.                                                                                       |
+| `minFillTimeMs`                 | `800`                                                                                                                 | A form filled faster than this is not a person.                                                        |
+| `attackMode`                    | 300 failures in 5 min, +30                                                                                            | Deployment-wide failure rate that adds points to every score.                                          |
+| `degradedPenalty`               | `30`                                                                                                                  | Points added when the store cannot be read (fail safe).                                                |
+| `blockRetryAfterSeconds`        | `300`                                                                                                                 | `Retry-After` of a block.                                                                              |
 
 With the defaults and a known device on one account: the first failure is let through, the second asks
 for proof of work, the third and fourth for a puzzle, and the fifth within 15 minutes is blocked; a new
@@ -672,7 +672,7 @@ language on the server with `createKelid({ locale })`.
   and 40 px or larger targets; instructions are plain text, not only part of the picture.
 - Pointer events cover mouse, pen and touch. Keyboard input is marked `input: keyboard` and has a weaker
   trace, which the server accepts under its own rules.
-- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt (in `en` or `fa`) with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring.
+- **Opt-in non-visual / spoken alternative (WCAG):** Enable `createKelid({ ..., accessible: true })` on the server and add the `accessible` attribute to `<kelid-captcha accessible>`. Users can toggle to a short randomized verbal/logic prompt (in `en` or `fa`) with ARIA live announcements and an optional browser Web Speech API **Listen** button. _Honest trade-off:_ plain-text prompts are easier for LLM solvers than raster puzzles, so accessible mode is **off by default** and relies primarily on SHA-256 proof of work, `minSolveMs`, rate limiting, and risk scoring. The gate always rate limits it (5 per 15 minutes per address and per device, even with `challengeLimits: false`) and asks 4x the proof of work, so a bot cannot simply pick it to skip the picture.
 
 ## Browser support
 
