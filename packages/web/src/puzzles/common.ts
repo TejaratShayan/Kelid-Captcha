@@ -15,6 +15,8 @@ export interface PuzzleView {
   readonly element: HTMLElement;
   /** Busy (loading, solving): the puzzle ignores input and drops any gesture in progress. */
   setDisabled(disabled: boolean): void;
+  /** Checkbox only: the answer was accepted. */
+  setSolved?(solved: boolean): void;
   /** Releases listeners and drops state; nothing may outlive the puzzle. */
   destroy(): void;
 }

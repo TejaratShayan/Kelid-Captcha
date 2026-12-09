@@ -138,7 +138,7 @@ export function kelidWeb(
     const result = await handleChallengeRequest(
       source,
       body,
-      { ip: webIp(request, options) },
+      { ip: webIp(request, options), userAgent: request.headers.get('user-agent') ?? undefined },
       options,
     );
     return toResponse(result);

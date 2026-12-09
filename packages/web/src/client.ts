@@ -3,6 +3,7 @@ import { solvePow } from './pow.js';
 import type {
   AccessibleAnswer,
   AccessibleChallenge,
+  CheckboxAnswer,
   KelidChallenge,
   KelidLevel,
   KelidSolution,
@@ -70,7 +71,7 @@ export function parseChallenge(body: unknown): KelidChallenge {
   if (typeof body !== 'object' || body === null) return bad();
   const c = body as Record<string, unknown>;
   if (typeof c.id !== 'string' || c.id === '' || c.id.length > 128) return bad();
-  if (c.level !== 'pow' && c.level !== 'captcha') return bad();
+  if (c.level !== 'pow' && c.level !== 'checkbox' && c.level !== 'captcha') return bad();
   if (typeof c.issuedAt !== 'string' || typeof c.expiresAt !== 'string') return bad();
   if (c.image !== undefined && (typeof c.image !== 'string' || !IMAGE_URL.test(c.image))) {
     return bad();
@@ -87,6 +88,13 @@ export function parseChallenge(body: unknown): KelidChallenge {
   }
   if (c.prompt !== undefined && (typeof c.prompt !== 'string' || c.prompt.length > 1000)) {
     return bad();
+  }
+  // A checkbox is only proof of work and a click: no picture or puzzle fields, and the work is mandatory.
+  if (c.level === 'checkbox') {
+    if (c.pow === undefined) return bad();
+    for (const key of ['type', 'image', 'piece', 'prompt', 'accessible', 'width', 'height']) {
+      if (c[key] !== undefined) return bad();
+    }
   }
   if (c.pow !== undefined) {
     const p = c.pow as Record<string, unknown> | null;
@@ -129,7 +137,7 @@ export interface KelidClient {
   /** Solves the proof of work of a challenge (in a Web Worker) and assembles the solution. */
   solve(
     challenge: KelidChallenge,
-    answer?: PuzzleAnswer | AccessibleAnswer,
+    answer?: PuzzleAnswer | AccessibleAnswer | CheckboxAnswer,
     signal?: AbortSignal,
   ): Promise<KelidSolution>;
   readonly signals: typeof collectSignals;
@@ -218,6 +226,11 @@ export function isPuzzle(
   return (
     challenge.type !== undefined && challenge.image !== undefined && challenge.width !== undefined
   );
+}
+
+/** True for the "I'm not a robot" checkbox level. */
+export function isCheckbox(challenge: { level: KelidLevel }): boolean {
+  return challenge.level === 'checkbox';
 }
 
 /** True for an accessible non-visual challenge. */

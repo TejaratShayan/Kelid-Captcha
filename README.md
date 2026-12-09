@@ -58,7 +58,7 @@ demo/              Interactive GitHub Pages playground
 
 ## Contents
 
-[Puzzles](#puzzles) · [Layers of defence](#layers-of-defence) · [Security model and limits](#security-model-and-limitations) · [Install](#install) · [Quick start: server](#quick-start-server) · [Quick start: browser](#quick-start-browser) · [Verifying in your own route](#verifying-in-your-own-route) · [Wiring all layers](#wiring-all-layers-together) · [Express and Fastify](#express-and-fastify) · [Stores](#store-adapters) · [Configuration](#configuration) · [Rate limiting](#rate-limiting) · [Risk scoring](#risk-scoring) · [Clearance](#clearance-and-the-costly-action-budget) · [Theming](#theming) · [i18n](#internationalisation) · [Accessibility](#accessibility) · [Browser support](#browser-support) · [Performance](#performance) · [FAQ](#faq) · [License](#license)
+[Puzzles](#puzzles) · [Layers of defence](#layers-of-defence) · [Security model and limits](#security-model-and-limitations) · [Install](#install) · [Quick start: server](#quick-start-server) · [Quick start: browser](#quick-start-browser) · [Verifying in your own route](#verifying-in-your-own-route) · [Wiring all layers](#wiring-all-layers-together) · [Express and Fastify](#express-and-fastify) · [Stores](#store-adapters) · [Configuration](#configuration) · [Rate limiting](#rate-limiting) · [Risk scoring](#risk-scoring) · [Clearance](#clearance-and-the-costly-action-budget) · [Checkbox](#the-im-not-a-robot-checkbox-level) · [Theming](#theming) · [i18n](#internationalisation) · [Accessibility](#accessibility) · [Browser support](#browser-support) · [Performance](#performance) · [FAQ](#faq) · [License](#license)
 
 ## Puzzles
 
@@ -102,7 +102,9 @@ How they interact, in one request:
    account, address, network and device, request velocity, the number of distinct accounts tried, and
    client signals (webdriver, form filled too fast, no JS, automation user agent, new device).
 3. The score becomes a level: `allow`, `pow` (invisible proof of work only), `captcha` (puzzle plus
-   proof of work) or `block` (429 with `Retry-After`).
+   proof of work) or `block` (429 with `Retry-After`). With the opt-in
+   [checkbox level](#the-im-not-a-robot-checkbox-level) a band between `pow` and `captcha` asks for
+   an "I'm not a robot" box instead.
 4. For `pow` and `captcha` the gate accepts the request only with a valid solution: the puzzle is
    judged, the proof of work and the **motion check** are verified, and the challenge is consumed
    atomically.
@@ -507,6 +509,7 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `pow`         | `{ difficulty: 100000 }`             | Largest secret number (expected work is half). `false` switches proof of work off.                                   |
 | `trace`       | on                                   | `false` switches the motion check off; `{ limits: { ... } }` tunes `TRACE_LIMITS` (e.g. `minDragDurationMs`).        |
 | `minSolveMs`  | `800`                                | An answer sooner than this after issue is a script.                                                                  |
+| `checkbox`    | off                                  | `true` or `{ minElapsedMs }` enables the opt-in [checkbox level](#the-im-not-a-robot-checkbox-level) (needs `pow`).  |
 | `generator`   | `{ concurrency: 1, maxPending: 24 }` | Drawing is CPU work on the event loop: at most `concurrency` at once, `maxPending` may wait; more are refused (429). |
 | `clock`       | `Date.now`                           | Clock in ms (tests).                                                                                                 |
 | `onEvent`     | none                                 | Hook for metrics: `{ event: 'challenge', type }` and `{ event: 'verify', type, outcome, finding? }`.                 |
@@ -522,6 +525,7 @@ Write your own by implementing `KelidStore`: `set(key, value, ttl, {nx?})`, `get
 | `factors.ipVelocity1m`          | 2 per request, cap 30                                                                                                 | Requests of this action per address in the last minute.                                                |
 | `factors.distinctSubjectsPerIp` | 3 per extra subject, cap 50                                                                                           | Distinct accounts tried from one address in 24 h (device: 4, cap 40).                                  |
 | `signals`                       | `newDevice 15`, `fastFill 25`, `webdriver 60`, `untrusted 60`, `missingJs 30`, `automationUserAgent 40`, `noDevice 5` | Fixed additions.                                                                                       |
+| `checkbox`                      | `threshold 45`, `assistedMargin 10`                                                                                   | Score band of the [checkbox level](#the-im-not-a-robot-checkbox-level) (only used when it is enabled). |
 | `minFillTimeMs`                 | `800`                                                                                                                 | A form filled faster than this is not a person.                                                        |
 | `attackMode`                    | 300 failures in 5 min, +30                                                                                            | Deployment-wide failure rate that adds points to every score.                                          |
 | `degradedPenalty`               | `30`                                                                                                                  | Points added when the store cannot be read (fail safe).                                                |
@@ -599,6 +603,82 @@ The budget is an atomic counter, so of N parallel sends exactly the budget passe
 
 Only a `KelidProof` (returned by a successful `verify`) can grant a clearance, so one can never be
 minted without a verified answer. The invisible proof of work is not waived by a clearance.
+
+## The "I'm not a robot" checkbox level
+
+An opt-in level between the invisible proof of work and the puzzle, for requests that are a little
+suspicious but do not yet deserve a picture. Off by default; when it is off, nothing described here
+changes behaviour (`minLevel: 'checkbox'` then asks for a puzzle).
+
+```ts
+const kelid = createKelid({ secret, store, checkbox: true }); // or { minElapsedMs: 600 }
+const gate = createGate({ kelid, risk, store, clearance });
+```
+
+Levels become `allow` (below 30), `pow` (30 to 44), `checkbox` (45 to 59, `risk.config.checkbox.threshold`),
+`captcha` (60 to 89), `block`. `minLevel: 'checkbox'` works too. In the browser, set the `level`
+attribute the way you already do for `pow`: `<kelid-captcha level="checkbox">`. The widget shows one
+focusable `role="checkbox"` control ("I'm not a robot", localized, light/dark/RTL, focus ring, reduced
+motion respected) with a live status. The proof of work starts when it is shown.
+
+**What it checks.** The challenge is one-time, has a random 128-bit id, is HMAC-bound to the device
+(or address) and the action, lives 120 s and always carries proof of work, scaled up like the others
+after failures. The browser sends `{ id, powNumber, type: 'checkbox', input, click, box, elapsedMs, trace }`:
+how the box was operated (`pointer`, `keyboard`, `touch`), where it was hit, how long it had been on
+screen, and the pointer's approach (samples over the widget, at most 400). The server validates every
+field strictly, verifies the proof of work, consumes the challenge atomically (parallel submissions of
+one solution yield one pass), and refuses outright what cannot be true: a click outside the box, a view
+time longer than the challenge lived or than the server itself measured, a replayed approach trace
+(also when its first use only escalated).
+
+**Escalation instead of failure.** A valid but doubtful answer is not counted as a failure: the gate
+throws `challenge_required` with `level: 'captcha'` (no reason, never which rule fired) and the same
+widget moves on to a puzzle (`element.escalate()`; see below). Doubtful means: clicked within 600 ms,
+a pointer approach that does not look like a hand (too few samples, constant speed, a ruler line, not
+ending at the click), another network prefix or user agent than the challenge was issued to, an
+untrusted-event signal, attack mode or a degraded store, and a keyboard or touch activation while the
+score is already 10 points above the checkbox threshold (they have no approach to look at, so they never
+get an easy pass at elevated risk). At most 3 escalations per device and per address in 15 minutes
+are tolerated; after that a request for a checkbox is answered with a puzzle straight away. A wrong
+checkbox (bad proof of work, replay, malformed) is `invalid`, an old one `expired`, as for puzzles.
+
+```ts
+// Browser: your server answered { error: 'challenge_required', level: 'captcha' } to a checkbox.
+captcha.escalate(); // same element, now a puzzle, with a "Please solve the puzzle" note
+```
+
+**What a pass is worth.** The proof has `level: 'checkbox'`. It satisfies a `pow` or `checkbox`
+requirement, never a `captcha` one, and it never grants a [clearance](#clearance-and-the-costly-action-budget)
+(a solved puzzle can waive a later checkbox, not the other way round). Costly actions keep
+`minLevel: 'captcha'`.
+
+**Honest limits.** A checkbox cannot prove a human: a script can post a believable trace, and keyboard
+input has no trace at all. Its strength is the proof of work (a cost per attempt), the one-time
+binding to action and device, the escalation to a real puzzle whenever anything looks off, and the
+rate limits and risk counters around it. The client signals only ever raise the risk. Use it to
+spare ordinary visitors a puzzle, not to guard a costly action.
+
+### Out-of-band alternative (WCAG 2.2 SC 3.3.8)
+
+Someone who cannot solve a puzzle or a checkbox needs another way. Kelid cannot send an SMS or e-mail,
+so you do it, and tell the gate afterwards:
+
+```ts
+// Only AFTER your own verification succeeded (you sent the code and checked it).
+await gate.passOutOfBand({
+  action: 'login',
+  keys: { ip, account },
+  signals: { deviceId },
+});
+// ... then run the request again without a solution: the gate lets it through once.
+```
+
+It leaves a single-use pass (5 minutes) for exactly this action, this device (or address, without a
+device id) and this account, and returns a `KelidProof` of level `checkbox`. The next `enforce` for
+that, at the `pow` or `checkbox` level and without a solution, passes. It never satisfies a `captcha`
+level, is not a clearance, and is limited to 3 per hour per account and per address
+(`KelidGateError` `rate_limited`). It is as strong as your code verification: never call it on a
+client's say-so.
 
 ## Theming
 

@@ -20,6 +20,8 @@ export interface HandlerResponse {
 export interface RequestInfo {
   /** The client address; use `clientIp(req, { trustProxy })`. */
   readonly ip: string;
+  /** The client's user agent: lets a `checkbox` challenge notice that its answer comes from another client. */
+  readonly userAgent?: string | undefined;
 }
 
 export interface ChallengeHandlerOptions {
@@ -77,7 +79,15 @@ export async function handleChallengeRequest(
 
   try {
     const challenge = isGate(source)
-      ? await source.challenge({ action, ip: request.ip, deviceId, avoid, level, accessible })
+      ? await source.challenge({
+          action,
+          ip: request.ip,
+          deviceId,
+          avoid,
+          level,
+          accessible,
+          userAgent: request.userAgent,
+        })
       : await source.challenge({
           action,
           bindTo: deviceId !== undefined ? `dev:${deviceId}` : `ip:${request.ip}`,

@@ -2,6 +2,7 @@ import {
   createKelidClient,
   EXPIRY_MARGIN_MS,
   isAccessible,
+  isCheckbox,
   isPuzzle,
   type KelidClient,
   KelidRequestError,
@@ -19,6 +20,7 @@ import {
 import { solvePow } from './pow.js';
 import { el, type PuzzleContext, type PuzzleView } from './puzzles/common.js';
 import { createAccessiblePuzzle } from './puzzles/accessible.js';
+import { createCheckbox } from './puzzles/checkbox.js';
 import { createIconsPuzzle } from './puzzles/icons.js';
 import { createLinkPuzzle } from './puzzles/link.js';
 import { createRingPuzzle } from './puzzles/ring.js';
@@ -29,6 +31,7 @@ import { collectSignals } from './signals.js';
 import { STYLES } from './styles.js';
 import type {
   AccessibleAnswer,
+  CheckboxAnswer,
   ClientSignals,
   KelidChallenge,
   KelidSolution,
@@ -46,6 +49,9 @@ export interface KelidErrorDetail {
 
 /** Why the host asks for a new puzzle: shows the matching note. */
 export type ResetReason = 'invalid' | 'expired';
+
+/** The note shown above a puzzle: a reset reason, or `puzzle` after a checkbox escalated to one. */
+type Notice = ResetReason | 'puzzle';
 
 const PUZZLE_VIEWS: Record<KelidType, (context: PuzzleContext) => PuzzleView> = {
   slider: createSliderPuzzle,
@@ -98,10 +104,14 @@ type State = 'idle' | 'loading' | 'ready' | 'solving' | 'solved' | 'error';
  *     el.addEventListener('kelid-solved', (event) => send(event.detail));
  *
  * Attributes: `endpoint`, `action`, `locale` (fa | en), `theme` (light | dark | auto), `level`
- * (captcha | pow), `field` (name of a hidden input that mirrors the solution as JSON), `manual`
+ * (captcha | checkbox | pow), `field` (name of a hidden input that mirrors the solution as JSON), `manual`
  * (do not load on connect). Events (all bubble and cross shadow boundaries): `kelid-solved`
  * (detail: the solution object to send to your server), `kelid-error`, `kelid-expired`.
- * API: `reset(reason?)`, `refresh()`, `solution`, `signals`, `messages`, `fetch`.
+ * API: `reset(reason?)`, `escalate()`, `refresh()`, `solution`, `signals`, `messages`, `fetch`.
+ *
+ * Level `checkbox` shows an "I'm not a robot" box instead of a puzzle. When your server answers
+ * `challenge_required` with `level: 'captcha'` (a doubtful checkbox), call `escalate()`: the same
+ * element then shows a puzzle.
  *
  * Concurrency and lifecycle: every request carries a sequence number and an AbortController, so
  * a late response never replaces a newer puzzle; leaving the page (disconnect) cancels the
@@ -125,11 +135,13 @@ export class KelidCaptchaElement extends HTMLElement {
 
   #state: State = 'idle';
   #challenge: (KelidChallenge & { deadline: number }) | undefined;
-  #answer: PuzzleAnswer | AccessibleAnswer | undefined;
+  #answer: PuzzleAnswer | AccessibleAnswer | CheckboxAnswer | undefined;
   #accessibleMode = false;
+  /** Set by `escalate()`: ask for a puzzle whatever the `level` attribute says. */
+  #escalated = false;
   #solution: KelidSolution | undefined;
   #view: PuzzleView | undefined;
-  #notice: ResetReason | undefined;
+  #notice: Notice | undefined;
   #errorText: string | undefined;
   #pow: Promise<number> | undefined;
   #powController: AbortController | undefined;
@@ -262,6 +274,10 @@ export class KelidCaptchaElement extends HTMLElement {
   reset(reason?: ResetReason): Promise<void> {
     if (!this.isConnected) return Promise.resolve();
     this.#solution = undefined;
+    if (reason === undefined && this.#escalated) {
+      this.#escalated = false;
+      this.#client = undefined;
+    }
     this.#attempt = reason === undefined ? 1 : this.#attempt + 1;
     return this.#load({ notice: reason });
   }
@@ -271,6 +287,19 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#accessibleMode = !this.#accessibleMode;
     this.#solution = undefined;
     await this.#load({});
+  }
+
+  /**
+   * The server judged a checkbox doubtful and asked for a puzzle (`challenge_required` with
+   * `level: 'captcha'`): the same element loads a puzzle and says so. Ends when the `level`
+   * attribute changes or on `reset()` without a reason.
+   */
+  escalate(): Promise<void> {
+    if (!this.isConnected) return Promise.resolve();
+    this.#escalated = true;
+    this.#client = undefined;
+    this.#solution = undefined;
+    return this.#load({ notice: 'puzzle' });
   }
 
   /** "Another puzzle": a puzzle of a different type. */
@@ -309,6 +338,7 @@ export class KelidCaptchaElement extends HTMLElement {
     if (previous === next) return;
     if (name === 'endpoint' || name === 'action' || name === 'level') {
       this.#client = undefined;
+      this.#escalated = false;
       if (this.isConnected && this.#state !== 'idle') void this.#load({});
     } else if (name === 'field') {
       this.#syncField();
@@ -329,11 +359,18 @@ export class KelidCaptchaElement extends HTMLElement {
     );
   }
 
+  /** The level asked of the server: the attribute, or a puzzle after an escalation. */
+  get #requestedLevel(): 'pow' | 'checkbox' | 'captcha' {
+    if (this.#escalated) return 'captcha';
+    const level = this.getAttribute('level');
+    return level === 'pow' || level === 'checkbox' ? level : 'captcha';
+  }
+
   get #clientOrCreate(): KelidClient {
     this.#client ??= createKelidClient({
       endpoint: this.getAttribute('endpoint') ?? '/kelid/challenge',
       action: this.getAttribute('action') ?? 'default',
-      level: this.getAttribute('level') === 'pow' ? 'pow' : 'captcha',
+      level: this.#requestedLevel,
       ...(this.#fetch !== undefined && { fetch: this.#fetch }),
     });
     return this.#client;
@@ -352,7 +389,7 @@ export class KelidCaptchaElement extends HTMLElement {
 
   async #load(options: {
     avoid?: KelidType | undefined;
-    notice?: ResetReason | undefined;
+    notice?: Notice | undefined;
   }): Promise<void> {
     this.#cancelAll();
     const sequence = this.#sequence;
@@ -375,10 +412,14 @@ export class KelidCaptchaElement extends HTMLElement {
       // A newer request (or a disconnect) superseded this one: never let a late response win.
       if (sequence !== this.#sequence) return;
       this.#challenge = challenge;
+      // A checkbox was asked for but the server (too many doubtful boxes) sent a puzzle: say why.
+      if (this.#requestedLevel === 'checkbox' && challenge.level === 'captcha') {
+        this.#notice = 'puzzle';
+      }
       // `fillTimeMs` counts from the moment this puzzle appeared, not from page load.
       this.#startedAt = Date.now();
       this.#startPow(challenge);
-      if (!isPuzzle(challenge) && !isAccessible(challenge)) {
+      if (!isPuzzle(challenge) && !isAccessible(challenge) && !isCheckbox(challenge)) {
         // The invisible level: only proof of work, solved without any interaction.
         await this.#finish(sequence);
         return;
@@ -419,6 +460,19 @@ export class KelidCaptchaElement extends HTMLElement {
           this.#render();
         },
         onConfirm: () => void this.#submit(),
+      });
+      this.#view = view;
+      this.#puzzleBox.append(view.element);
+      return;
+    }
+    if (isCheckbox(challenge)) {
+      const view = createCheckbox({
+        messages: this.messages,
+        host: this,
+        onActivate: (answer) => {
+          this.#answer = answer;
+          void this.#submit();
+        },
       });
       this.#view = view;
       this.#puzzleBox.append(view.element);
@@ -578,6 +632,9 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#title.textContent = m.title;
     const type = this.#challenge?.type;
     const isAcc = this.#challenge?.accessible === true;
+    // The checkbox is a single compact control: it brings its own label and status.
+    const box = this.#challenge !== undefined && isCheckbox(this.#challenge);
+    this.#title.hidden = box;
     this.#text.textContent =
       this.#state === 'solved'
         ? ''
@@ -589,20 +646,31 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#text.hidden = this.#text.textContent === '';
 
     const noteText =
-      this.#notice === 'invalid' ? m.wrong : this.#notice === 'expired' ? m.expired : '';
+      this.#notice === 'invalid'
+        ? m.wrong
+        : this.#notice === 'expired'
+          ? m.expired
+          : this.#notice === 'puzzle'
+            ? m.checkbox.puzzle
+            : '';
     this.#noteBox.textContent = noteText;
     this.#noteBox.hidden = noteText === '' || this.#state === 'solved';
     this.#errorBox.textContent = this.#errorText ?? '';
     this.#errorBox.hidden = this.#errorText === undefined;
 
-    this.#status.textContent =
-      this.#state === 'loading' ? m.loading : this.#state === 'solving' ? m.solving : '';
+    this.#status.textContent = box
+      ? ''
+      : this.#state === 'loading'
+        ? m.loading
+        : this.#state === 'solving'
+          ? m.solving
+          : '';
     this.#status.hidden = this.#status.textContent === '';
-    this.#verified.textContent = this.#state === 'solved' ? `✓ ${m.verified}` : '';
-    this.#verified.hidden = this.#state !== 'solved';
+    this.#verified.textContent = this.#state === 'solved' && !box ? `✓ ${m.verified}` : '';
+    this.#verified.hidden = this.#state !== 'solved' || box;
     this.#helpText.textContent = m.help;
     this.#helpText.hidden = this.#attempt <= 1 || this.#state === 'solved';
-    this.#puzzleBox.hidden = this.#state === 'solved' || this.#state === 'error';
+    this.#puzzleBox.hidden = (this.#state === 'solved' && !box) || this.#state === 'error';
 
     const hasPuzzle = this.#challenge !== undefined && this.#challenge.level === 'captcha';
     const showAccessibleToggle =
@@ -622,6 +690,7 @@ export class KelidCaptchaElement extends HTMLElement {
     this.#confirm.disabled = this.#state !== 'ready' || this.#answer === undefined;
     this.#confirm.hidden = this.#state === 'solved' || this.#state === 'error' || !hasPuzzle;
     this.#view?.setDisabled(busy);
+    this.#view?.setSolved?.(this.#state === 'solved');
   }
 }
 

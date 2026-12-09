@@ -10,8 +10,9 @@ import { angleDistance } from './answer-check.js';
  * logs and metrics only: the client is only ever told "wrong".
  */
 export interface TraceInput {
-  readonly type: KelidType;
-  readonly input: 'pointer' | 'keyboard';
+  /** `checkbox`: the approach of the pointer to the "I'm not a robot" box (see `checkCheckbox`). */
+  readonly type: KelidType | 'checkbox';
+  readonly input: 'pointer' | 'keyboard' | 'touch';
   readonly trace: readonly TraceSample[] | undefined;
   /** Slider: the claimed piece position (top-left of the sprite). */
   readonly x?: number | undefined;
@@ -27,6 +28,9 @@ export interface TraceInput {
    */
   readonly angle?: number | undefined;
   readonly scale?: number | undefined;
+  /** Checkbox: where the box was activated, and how long it was on screen before that. */
+  readonly click?: { readonly x: number; readonly y: number } | undefined;
+  readonly elapsedMs?: number | undefined;
 }
 
 /** Largest turn of one key or button press in the widget (degrees). */
@@ -55,6 +59,11 @@ export const TRACE_LIMITS = {
   linkEndDistance: 3,
   /** Below this distance (pixels) a pointer gesture is a tap, not a drag (client rule). */
   linkTapSlop: 12,
+  /** Checkbox: the approach of the pointer inside the widget is short, so its limits are lower. */
+  minCheckboxSamples: 8,
+  minCheckboxDurationMs: 150,
+  /** Checkbox: the approach must end this close (pixels) to where the box was clicked. */
+  checkboxEndDistance: 6,
 } as const;
 
 /** The tunable limits of the trace check (every field may be overridden). */
@@ -65,6 +74,8 @@ const LINK_TYPES: readonly KelidType[] = ['swap', 'pair', 'shadow', 'gobang', 'k
 
 export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS): string | null {
   const { trace } = input;
+  // A keyboard or touch activation has no pointer approach to look at (see `checkCheckbox`).
+  if (input.type === 'checkbox' && input.input !== 'pointer') return null;
   if (trace === undefined) return 'no-trace';
   // Bounded work: the transport limits the length, this keeps the function safe on its own.
   if (trace.length > MAX_TRACE_SAMPLES) return 'too-many-samples';
@@ -80,12 +91,45 @@ export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS
       return 'time-goes-backwards';
     }
   }
+  if (input.type === 'checkbox') return checkCheckbox(input, trace, limits);
   if (input.type === 'icons') return checkTaps(input, trace, limits);
   if (input.type === 'odd') return checkSingleTap(input, trace, limits);
   if (LINK_TYPES.includes(input.type)) return checkLink(input, trace, limits);
   return input.input === 'keyboard'
     ? checkKeys(input, trace, limits)
     : checkDrag(input, trace, limits);
+}
+
+/**
+ * Checkbox: the samples are the pointer's approach inside the widget (relative to the box). It
+ * must move like a hand (the shared motion rules, with a shorter minimum duration), end on the
+ * click, and not outlast the time the box was on screen. Like the puzzles, a believable synthetic
+ * approach passes: this only catches a script that did not bother.
+ */
+function checkCheckbox(
+  input: TraceInput,
+  trace: readonly TraceSample[],
+  limits: TraceLimits,
+): string | null {
+  const { click } = input;
+  if (click === undefined) return 'no-click';
+  if (trace.length < limits.minCheckboxSamples) return 'too-few-samples';
+  const finding = checkMotion(trace, {
+    ...limits,
+    minDragSamples: limits.minCheckboxSamples,
+    minDragDurationMs: limits.minCheckboxDurationMs,
+  });
+  if (finding !== null) return finding;
+  const first = trace[0] as TraceSample;
+  const last = trace[trace.length - 1] as TraceSample;
+  if (Math.hypot(last.x - click.x, last.y - click.y) > limits.checkboxEndDistance) {
+    return 'path-does-not-reach-answer';
+  }
+  // Samples are timed from the first one, so the approach cannot be longer than the view time.
+  if (input.elapsedMs !== undefined && last.t - first.t > input.elapsedMs + 50) {
+    return 'trace-longer-than-view';
+  }
+  return null;
 }
 
 function checkSingleTap(

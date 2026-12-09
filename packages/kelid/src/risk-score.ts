@@ -1,7 +1,10 @@
 import type { RiskConfig } from './risk-config.js';
 
-/** What the application must do before letting an action through. */
-export type RiskLevel = 'allow' | 'pow' | 'captcha' | 'block';
+/**
+ * What the application must do before letting an action through. `checkbox` is never returned by
+ * `levelFor`: the gate derives it from the score when the checkbox level is enabled.
+ */
+export type RiskLevel = 'allow' | 'pow' | 'checkbox' | 'captcha' | 'block';
 
 /**
  * Signals the browser sends with a request (`@kelid/web` collects them: `collectSignals()`).

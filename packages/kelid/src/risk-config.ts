@@ -44,6 +44,14 @@ export interface RiskConfig {
     /** The account has known devices but this request names none. */
     readonly noDevice: number;
   };
+  /**
+   * The optional checkbox level (only used when the checkbox is enabled on `createKelid`): a score
+   * from `threshold` up to the `captcha` threshold asks for the checkbox instead of the invisible
+   * proof of work. Must lie between `thresholds.pow` and `thresholds.captcha` (checked by `createGate`).
+   * A keyboard or touch checkbox pass while the score is `assistedMargin` or more above
+   * `threshold` is not accepted: a puzzle follows.
+   */
+  readonly checkbox: { readonly threshold: number; readonly assistedMargin: number };
   /** A form filled faster than this is not a human. */
   readonly minFillTimeMs: number;
   readonly attackMode: {
@@ -89,6 +97,7 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
     automationUserAgent: 40,
     noDevice: 5,
   },
+  checkbox: { threshold: 45, assistedMargin: 10 },
   minFillTimeMs: 800,
   attackMode: { failuresThreshold: 300, windowMinutes: 5, scoreBoost: 30 },
   degradedPenalty: 30,

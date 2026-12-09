@@ -81,5 +81,6 @@ export {
   type GateOptions,
   type GateRequest,
   type GateResult,
+  type OutOfBandRequest,
 } from './gate.js';
 export * from './http/index.js';

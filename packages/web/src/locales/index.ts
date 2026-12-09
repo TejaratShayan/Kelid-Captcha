@@ -14,6 +14,7 @@ export const ar: Messages = {
   imageAlt: 'صورة لغز التحقق الأمني',
   error: 'تعذّر تحميل التحقق الأمني.',
   tooMany: 'طلبات كثيرة جداً. حاول مرة أخرى خلال {seconds} ثانية.',
+  checkbox: { label: 'أنا لست روبوتاً', verifying: 'جارٍ التحقق…', puzzle: 'يرجى حل اللغز' },
   slider: {
     text: 'اسحب القطعة وأفلتها في المكان المطابق لها في الصورة. توجد عدة فتحات متشابهة وواحدة فقط تطابقها.',
     handle: 'قطعة اللغز',
@@ -103,6 +104,11 @@ export const tr: Messages = {
   imageAlt: 'Güvenlik doğrulaması bulmaca görseli',
   error: 'Güvenlik doğrulaması yüklenemedi.',
   tooMany: 'Çok fazla istek. {seconds} sn sonra tekrar deneyin.',
+  checkbox: {
+    label: 'Ben robot değilim',
+    verifying: 'Doğrulanıyor…',
+    puzzle: 'Lütfen bulmacayı çözün',
+  },
   slider: {
     text: 'Parçayı sürükleyip resimdeki eşleşen boşluğa bırakın. Birkaç boşluk benzer görünür; yalnızca biri tam uyar.',
     handle: 'Bulmaca parçası',
@@ -192,6 +198,11 @@ export const de: Messages = {
   imageAlt: 'Bild der Sicherheitsprüfung',
   error: 'Die Sicherheitsprüfung konnte nicht geladen werden.',
   tooMany: 'Zu viele Anfragen. Bitte in {seconds} s erneut versuchen.',
+  checkbox: {
+    label: 'Ich bin kein Roboter',
+    verifying: 'Wird überprüft …',
+    puzzle: 'Bitte löse das Rätsel',
+  },
   slider: {
     text: 'Ziehe das Teil auf die passende Stelle im Bild. Mehrere Lücken sehen ähnlich aus; nur eine passt genau.',
     handle: 'Puzzleteil',
@@ -281,6 +292,11 @@ export const fr: Messages = {
   imageAlt: 'Image du puzzle de sécurité',
   error: 'Impossible de charger la vérification de sécurité.',
   tooMany: 'Trop de requêtes. Réessayez dans {seconds} s.',
+  checkbox: {
+    label: 'Je ne suis pas un robot',
+    verifying: 'Vérification…',
+    puzzle: 'Veuillez résoudre le puzzle',
+  },
   slider: {
     text: 'Glissez la pièce sur l’emplacement correspondant dans l’image. Plusieurs trous se ressemblent ; un seul correspond.',
     handle: 'Pièce du puzzle',
@@ -370,6 +386,11 @@ export const es: Messages = {
   imageAlt: 'Imagen del rompecabezas de seguridad',
   error: 'No se pudo cargar la verificación de seguridad.',
   tooMany: 'Demasiadas solicitudes. Inténtalo de nuevo en {seconds} s.',
+  checkbox: {
+    label: 'No soy un robot',
+    verifying: 'Verificando…',
+    puzzle: 'Resuelve el rompecabezas',
+  },
   slider: {
     text: 'Arrastra la pieza hasta el hueco que encaja exactamente en la imagen. Hay varios parecidos; solo uno coincide.',
     handle: 'Pieza del rompecabezas',
@@ -459,6 +480,7 @@ export const ru: Messages = {
   imageAlt: 'Изображение проверки безопасности',
   error: 'Не удалось загрузить проверку безопасности.',
   tooMany: 'Слишком много запросов. Повторите через {seconds} с.',
+  checkbox: { label: 'Я не робот', verifying: 'Проверка…', puzzle: 'Решите головоломку' },
   slider: {
     text: 'Перетащите фрагмент в подходящее отверстие на картинке. Несколько отверстий похожи, но подходит только одно.',
     handle: 'Фрагмент головоломки',
@@ -548,6 +570,7 @@ export const zh: Messages = {
   imageAlt: '安全验证拼图图片',
   error: '无法加载安全验证。',
   tooMany: '请求过多，请在 {seconds} 秒后重试。',
+  checkbox: { label: '我不是机器人', verifying: '正在验证…', puzzle: '请完成拼图' },
   slider: {
     text: '将拼图块拖动到图片中完全匹配的空缺处。有几个相似的空缺，只有一个完全契合。',
     handle: '拼图块',

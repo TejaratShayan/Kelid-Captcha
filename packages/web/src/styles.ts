@@ -129,5 +129,29 @@ export const STYLES = `
 .accessible-prompt { margin: 0; padding: 12px 14px; border-radius: calc(var(--kelid-radius) - 4px); background: var(--kelid-surface); border: 1px solid var(--kelid-border); font-weight: 600; }
 .accessible-input { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: calc(var(--kelid-radius) - 2px); border: 1px solid var(--kelid-border); background: var(--kelid-bg); color: var(--kelid-fg); font: inherit; }
 .accessible-input:focus-visible { outline: 3px solid var(--kelid-accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) { .btn { transition: background 0.12s; } }
+.checkbox { direction: inherit; }
+.cb {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px;
+  border: 1px solid var(--kelid-border); border-radius: calc(var(--kelid-radius) - 2px);
+  background: var(--kelid-surface); color: var(--kelid-fg); cursor: pointer; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.cb[aria-disabled='true'] { cursor: default; }
+.cb:focus-visible { outline: 3px solid var(--kelid-accent); outline-offset: 2px; }
+.cb-mark {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center; box-sizing: border-box;
+  border: 2px solid var(--kelid-muted); border-radius: 8px; background: var(--kelid-bg);
+  color: var(--kelid-accent-fg); font: 700 16px/1 var(--kelid-font);
+}
+.cb[aria-checked='true'] .cb-mark { background: var(--kelid-ok); border-color: var(--kelid-ok); }
+/* While the proof of work runs the box shows a dashed ring; it turns only when motion is welcome. */
+.cb[aria-busy='true'] .cb-mark { border-style: dashed; border-color: var(--kelid-accent); }
+.cb-label { flex: 1; font-weight: 600; }
+.cb-status { font-size: 12px; color: var(--kelid-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: background 0.12s; }
+  .cb { transition: border-color 0.12s, background 0.12s; }
+  .cb[aria-busy='true'] .cb-mark { animation: kelid-spin 1.2s linear infinite; }
+}
+@keyframes kelid-spin { to { transform: rotate(360deg); } }
 `;
