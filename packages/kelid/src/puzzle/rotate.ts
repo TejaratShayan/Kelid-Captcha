@@ -6,8 +6,12 @@ import type { Rng } from './rng.js';
 import type { GeneratedPuzzle } from './types.js';
 
 export const ROTATE_SIZE = 192;
-/** Accepted deviation from upright, in degrees. */
-export const ROTATE_TOLERANCE = 10;
+/**
+ * Accepted deviation from upright, in degrees. A blind guess lands in the window with odds of
+ * 2 x tolerance / 360. It cannot shrink below 7.5: the 15-degree buttons of the widget would then
+ * miss an answer that falls between two steps.
+ */
+export const ROTATE_TOLERANCE = 8;
 /** The unrotated scene is larger than the picture so its corners stay filled at any angle. */
 const SOURCE = 280;
 
@@ -61,21 +65,26 @@ function randomPalette(rng: Rng): Palette {
   }
 }
 
-function paintTree(scene: Raster, x: number, base: number, height: number, palette: Palette): void {
-  const width = height * 0.4;
-  const trunk = height * 0.2;
+/** An axis-aligned box as a polygon (anti-aliased, unlike `rect`). */
+function box(scene: Raster, left: number, top: number, right: number, bottom: number, color: Rgb) {
   drawPolygons(
     scene,
     [
       [
-        { x: x - 2.5, y: base },
-        { x: x + 2.5, y: base },
-        { x: x + 2.5, y: base - trunk },
-        { x: x - 2.5, y: base - trunk },
+        { x: left, y: top },
+        { x: right, y: top },
+        { x: right, y: bottom },
+        { x: left, y: bottom },
       ],
     ],
-    [70, 45, 30],
+    color,
   );
+}
+
+function paintTree(scene: Raster, x: number, base: number, height: number, palette: Palette): void {
+  const width = height * 0.4;
+  const trunk = height * 0.2;
+  box(scene, x - 2.5, base - trunk, x + 2.5, base, [70, 45, 30]);
   for (let tier = 0; tier < 3; tier += 1) {
     const bottom = base - trunk - tier * height * 0.22;
     const top = bottom - height * 0.45;
@@ -97,18 +106,7 @@ function paintTree(scene: Raster, x: number, base: number, height: number, palet
 function paintHouse(scene: Raster, x: number, base: number, size: number, rng: Rng): void {
   const wall = hsl(rng.between(0, 60), 0.5, rng.between(0.55, 0.8));
   const roof = hsl(rng.between(0, 25), 0.6, 0.35);
-  drawPolygons(
-    scene,
-    [
-      [
-        { x: x - size / 2, y: base },
-        { x: x + size / 2, y: base },
-        { x: x + size / 2, y: base - size * 0.7 },
-        { x: x - size / 2, y: base - size * 0.7 },
-      ],
-    ],
-    wall,
-  );
+  box(scene, x - size / 2, base - size * 0.7, x + size / 2, base, wall);
   drawPolygons(
     scene,
     [
@@ -120,18 +118,7 @@ function paintHouse(scene: Raster, x: number, base: number, size: number, rng: R
     ],
     roof,
   );
-  drawPolygons(
-    scene,
-    [
-      [
-        { x: x - size * 0.1, y: base },
-        { x: x + size * 0.1, y: base },
-        { x: x + size * 0.1, y: base - size * 0.35 },
-        { x: x - size * 0.1, y: base - size * 0.35 },
-      ],
-    ],
-    [60, 40, 30],
-  );
+  box(scene, x - size * 0.1, base - size * 0.35, x + size * 0.1, base, [60, 40, 30]);
 }
 
 /** The upright scene: sky above, hills, ground below, trees and houses standing on it. */

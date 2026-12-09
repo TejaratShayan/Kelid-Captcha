@@ -2,6 +2,7 @@ import { format } from '../i18n.js';
 import { TraceRecorder } from '../trace.js';
 import {
   el,
+  isPrimaryPress,
   pct,
   picture,
   type PuzzleContext,
@@ -62,6 +63,7 @@ export function createLinkPuzzle(ctx: PuzzleContext): PuzzleView {
       tabindex: 0,
       role: 'group',
       'aria-label': texts.stage,
+      'aria-describedby': 'kelid-hint',
       'data-testid': 'link-stage',
     },
     picture(challenge, m.imageAlt),
@@ -81,7 +83,7 @@ export function createLinkPuzzle(ctx: PuzzleContext): PuzzleView {
     { class: 'puzzle link', 'data-testid': `puzzle-${type}` },
     stage,
     el('div', { class: 'row' }, progress, resetButton),
-    el('p', { class: 'hint' }, texts.keys),
+    el('p', { class: 'hint', id: 'kelid-hint' }, texts.keys),
   );
 
   const tileBox = (p: Point, extra: string): HTMLElement => {
@@ -107,7 +109,17 @@ export function createLinkPuzzle(ctx: PuzzleContext): PuzzleView {
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = `<line x1="${ghost.from.x}" y1="${ghost.from.y}" x2="${ghost.to.x}" y2="${ghost.to.y}"/><circle cx="${ghost.to.x}" cy="${ghost.to.y}" r="9"/>`;
+      const svgEl = (tag: string, attributes: Record<string, number>): SVGElement => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [name, value] of Object.entries(attributes)) {
+          node.setAttribute(name, String(value));
+        }
+        return node;
+      };
+      svg.append(
+        svgEl('line', { x1: ghost.from.x, y1: ghost.from.y, x2: ghost.to.x, y2: ghost.to.y }),
+        svgEl('circle', { cx: ghost.to.x, cy: ghost.to.y, r: 9 }),
+      );
       stage.append(svg);
     }
     points.forEach((p, index) => {
@@ -161,7 +173,7 @@ export function createLinkPuzzle(ctx: PuzzleContext): PuzzleView {
 
   stage.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || !isPrimaryPress(event)) return;
     stage.setPointerCapture?.(event.pointerId);
     useMode('pointer');
     const p = point(event);

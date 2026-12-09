@@ -11,7 +11,16 @@ export const SCALE_WIDTH = 360;
 export const SCALE_HEIGHT = 220;
 export const SCALE_PIECE_SIZE = 128;
 export const SCALE_BASE_RADIUS = 40;
-export const SCALE_TOLERANCE = 0.11;
+/**
+ * Accepted distance in scale (2.4 px of radius). The answer is one number, so a blind guess hits
+ * with odds of about 2 x tolerance / range; going lower than this asks a person for sub-pixel work.
+ */
+export const SCALE_TOLERANCE = 0.06;
+/** The widget's slider range; targets spread over all of it (minus a band around the start 1.0). */
+const SCALE_TARGET_MIN = 0.5;
+const SCALE_TARGET_MAX = 1.55;
+/** No target closer than this to the starting scale of 1.0 (it would be solved already). */
+const SCALE_START_BAND = 0.15;
 
 /**
  * Scale Match: draws a bold dark target silhouette at the center of the scene at `targetScale *
@@ -29,8 +38,13 @@ export function generateScale(rng: Rng): GeneratedPuzzle {
 
   const kind = rng.pick(allowedGlyphs(rng.style, ICON_KINDS));
   const angle = rng.between(-0.25, 0.25);
-  // Choose a target scale clearly different from the starting scale (1.0).
-  const targetScale = rng.chance(0.5) ? rng.between(0.56, 0.82) : rng.between(1.18, 1.44);
+  // Uniform over the whole slider range outside the band around the start, so no fixed guess is
+  // favoured (a narrow target range let one constant answer win almost every other puzzle).
+  const below = 1 - SCALE_START_BAND - SCALE_TARGET_MIN;
+  const above = SCALE_TARGET_MAX - (1 + SCALE_START_BAND);
+  const pick = rng.between(0, below + above);
+  const targetScale =
+    pick < below ? SCALE_TARGET_MIN + pick : 1 + SCALE_START_BAND + (pick - below);
   const targetRadius = SCALE_BASE_RADIUS * targetScale;
 
   // Draw crisp high-contrast target silhouette + bright outer rim at center.

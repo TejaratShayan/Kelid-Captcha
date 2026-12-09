@@ -39,6 +39,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** A press that starts a gesture: the primary mouse button, or any touch/pen contact. */
+export const isPrimaryPress = (event: PointerEvent): boolean =>
+  event.pointerType !== 'mouse' || event.button === 0;
+
 export const pct = (value: number, of: number): string => `${(value / of) * 100}%`;
 export const round1 = (value: number): number => Math.round(value * 10) / 10;
 

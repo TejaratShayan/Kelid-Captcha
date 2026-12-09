@@ -29,13 +29,34 @@ const AUTOMATION_GLOBALS = [
   'callPhantom',
   'domAutomation',
   'domAutomationController',
+  '__webdriver_evaluate',
+  '__selenium_evaluate',
+  '__webdriver_script_fn',
+  '__driver_evaluate',
+  '__fxdriver_evaluate',
+  '_Selenium_IDE_Recorder',
 ] as const;
 
+/** ChromeDriver leaves a `cdc_` / `$cdc_` property on `document`; Selenium 3 a `$wdc_` one. */
+const DRIVER_KEY = /^\$?(?:cdc|wdc)_/;
+
+/**
+ * Does the page look driven by automation? Every probe is guarded: an odd browser, a frozen
+ * global or a hostile getter must never break the widget, and a failed probe counts as "no".
+ */
 function detectAutomation(): boolean {
-  if (globalThis.navigator?.webdriver === true) return true;
-  const g = globalThis as Record<string, unknown>;
-  for (const key of AUTOMATION_GLOBALS) {
-    if (key in g && g[key] !== undefined) return true;
+  try {
+    if (globalThis.navigator?.webdriver === true) return true;
+    if (/HeadlessChrome/.test(globalThis.navigator?.userAgent ?? '')) return true;
+    const g = globalThis as Record<string, unknown>;
+    for (const key of AUTOMATION_GLOBALS) {
+      if (key in g && g[key] !== undefined) return true;
+    }
+    if (typeof document !== 'undefined') {
+      for (const key of Object.keys(document)) if (DRIVER_KEY.test(key)) return true;
+    }
+  } catch {
+    // Probing is best effort.
   }
   return false;
 }

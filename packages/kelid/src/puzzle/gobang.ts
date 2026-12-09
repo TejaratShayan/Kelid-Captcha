@@ -89,7 +89,6 @@ export function generateGobang(rng: Rng): GeneratedPuzzle {
   const glyphs = rng.shuffle(allowedGlyphs(rng.style, ICON_KINDS));
   const targetKind = glyphs[0]!;
   const baseHue = rng.between(0, 360);
-  const targetColor = iconColor(rng, baseHue);
 
   const board = new Raster(size, size);
   const boardHue = (baseHue + 180) % 360;
@@ -115,22 +114,32 @@ export function generateGobang(rng: Rng): GeneratedPuzzle {
     drawLine(board, { x: 0, y: i * tileH }, { x: size, y: i * tileH }, 1.5, borderCol, 0.65);
   }
 
-  const placePiece = (cell: Cell, kind: (typeof glyphs)[number], color: typeof targetColor) => {
+  // Every piece gets its own colour, a slight turn and size: the three matching pieces are the
+  // same glyph only, so comparing pixels or picking out one colour does not find them.
+  const placePiece = (cell: Cell, kind: (typeof glyphs)[number], hue: number) => {
     const cx = cell.col * tileW + tileW / 2;
     const cy = cell.row * tileH + tileH / 2;
-    drawIcon(board, { kind, color }, cx, cy, 17, 0, false, rng.style);
+    const color = iconColor(rng, hue);
+    drawIcon(
+      board,
+      { kind, color },
+      cx,
+      cy,
+      rng.between(15.5, 18),
+      rng.between(-0.3, 0.3),
+      false,
+      rng.style,
+    );
   };
 
   // Place the 2 anchored target pieces + the 1 movable target piece (`from`).
-  for (const cell of placedTarget) placePiece(cell, targetKind, targetColor);
-  placePiece(from, targetKind, targetColor);
+  for (const cell of [...placedTarget, from]) placePiece(cell, targetKind, rng.between(0, 360));
 
   // Place 5–6 single-occurrence distractor pieces so no distractor ever has 2-in-a-row.
   const distractorCells = offLine.slice(1, rng.int(6, 8));
   distractorCells.forEach((cell, idx) => {
     const kind = glyphs[1 + idx]!;
-    const color = iconColor(rng, (baseHue + 60 + idx * 52) % 360);
-    placePiece(cell, kind, color);
+    placePiece(cell, kind, (baseHue + 60 + idx * 52) % 360);
   });
 
   board.addGrain(rng.pixelNoise(), rng.between(3, 6));

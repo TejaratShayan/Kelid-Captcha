@@ -157,7 +157,12 @@ const LAST_FAILED_TTL_SECONDS = 600;
 const TRACE_REPLAY_TTL_SECONDS = 600;
 const ID_PATTERN = /^[0-9a-f]{32}$/;
 
-/** Hashes relative `(dt, dx, dy)` deltas of a pointer drag trace to detect exact trace replays. */
+/**
+ * Hashes the relative `(dt, dx, dy)` deltas of a trace to detect replays: deltas make a copy shifted
+ * to another start time or place match. Limit: any per-sample noise yields a new fingerprint (and
+ * quantising does not help: with ~40 deltas almost every noisy copy crosses some bucket edge), so a
+ * jittered replay is not caught here; attempt caps, PoW and rate limits bound that case.
+ */
 function traceFingerprint(trace: readonly { t: number; x: number; y: number }[]): string {
   const deltas: string[] = [];
   for (let i = 1; i < trace.length; i += 1) {
@@ -400,6 +405,9 @@ export function createKelid(options: KelidOptions): Kelid {
             piece: { size: answer.size, startX: answer.start.x, startY: answer.start.y },
           }),
           taps: solution.taps,
+          // Rotate, ring and scale key traces must end on the state the answer claims.
+          angle: solution.angle,
+          scale: solution.scale,
         },
         traceLimits,
       );
@@ -440,9 +448,8 @@ export function createKelid(options: KelidOptions): Kelid {
       detectTraceReplay &&
       stored.puzzle !== null &&
       stored.puzzle.kind !== 'accessible' &&
-      (solution.input ?? 'pointer') === 'pointer' &&
       solution.trace !== undefined &&
-      solution.trace.length >= 8
+      solution.trace.length >= (solution.input === 'keyboard' ? 3 : 8)
     ) {
       const fp = traceFingerprint(solution.trace);
       const fresh = await store.set(`trace:${fp}`, '1', TRACE_REPLAY_TTL_SECONDS, { nx: true });

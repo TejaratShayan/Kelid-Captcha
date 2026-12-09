@@ -17,9 +17,9 @@ export function createScalePuzzle(ctx: PuzzleContext): PuzzleView {
   const recorder = new TraceRecorder();
 
   const pieceImg = el('img', {
-    src: challenge.piece ?? '',
+    ...(challenge.piece !== undefined && { src: challenge.piece }),
     alt: '',
-    draggable: false,
+    draggable: 'false',
     class: 'scale-piece',
     'data-testid': 'scale-piece',
   });
@@ -71,6 +71,7 @@ export function createScalePuzzle(ctx: PuzzleContext): PuzzleView {
     ctx.onChange({
       type: 'scale',
       scale,
+      // Reported as `keyboard` also for the range thumb: discrete steps, strictly increasing times.
       input: 'keyboard',
       trace: recorder.snapshot(),
     });
@@ -102,7 +103,7 @@ export function createScalePuzzle(ctx: PuzzleContext): PuzzleView {
       biggerBtn.disabled = value;
     },
     destroy() {
-      // Nothing to tear down.
+      recorder.reset();
     },
   };
 }

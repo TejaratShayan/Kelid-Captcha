@@ -33,3 +33,9 @@ export function solvePow(
   }
   return null;
 }
+
+/**
+ * Upper bound of the adaptive (risk-scaled) work: about 2.5M hashes expected, a few seconds on a
+ * slow phone. The web client allows `maxNumber / 100` ms (at least 30 s) before it gives up.
+ */
+export const ADAPTIVE_POW_MAX = 5_000_000;

@@ -1,4 +1,5 @@
-import type { TraceSample, KelidType } from '../types.js';
+import { MAX_TRACE_SAMPLES, type TraceSample, type KelidType } from '../types.js';
+import { angleDistance } from './answer-check.js';
 
 /**
  * Behaviour check of the interaction trace sent with a puzzle answer. It rejects traces that are
@@ -19,7 +20,17 @@ export interface TraceInput {
   readonly piece?: { readonly size: number; readonly startX: number; readonly startY: number };
   /** Icons, swap, pair, shadow: the claimed taps (the link types send exactly two: from, to). */
   readonly taps?: readonly { x: number; y: number }[] | undefined;
+  /**
+   * Rotate, ring: the claimed angle. Scale: the claimed multiplier. Their key traces end on the
+   * state they report (angle in `x`, scale times 100 in `x`), so a trace made up for another
+   * answer is caught. Optional: callers that leave them out skip that comparison.
+   */
+  readonly angle?: number | undefined;
+  readonly scale?: number | undefined;
 }
+
+/** Largest turn of one key or button press in the widget (degrees). */
+const KEY_STEP_MAX = 15.5;
 
 export const TRACE_LIMITS = {
   minDragSamples: 8,
@@ -55,6 +66,15 @@ const LINK_TYPES: readonly KelidType[] = ['swap', 'pair', 'shadow', 'gobang', 'k
 export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS): string | null {
   const { trace } = input;
   if (trace === undefined) return 'no-trace';
+  // Bounded work: the transport limits the length, this keeps the function safe on its own.
+  if (trace.length > MAX_TRACE_SAMPLES) return 'too-many-samples';
+  // NaN or infinity would make every comparison below false and so wave the trace through.
+  for (const sample of trace) {
+    if (!Number.isFinite(sample.t) || !Number.isFinite(sample.x) || !Number.isFinite(sample.y)) {
+      return 'invalid-sample';
+    }
+    if (sample.t < 0) return 'invalid-sample';
+  }
   for (let index = 1; index < trace.length; index += 1) {
     if ((trace[index] as TraceSample).t < (trace[index - 1] as TraceSample).t) {
       return 'time-goes-backwards';
@@ -74,7 +94,8 @@ function checkSingleTap(
   limits: TraceLimits,
 ): string | null {
   const taps = input.taps ?? [];
-  if (taps.length !== 1 || trace.length === 0) return 'taps-and-trace-differ';
+  // One tap, one sample: the widget records exactly the tap, so extra samples are made up.
+  if (taps.length !== 1 || trace.length !== 1) return 'taps-and-trace-differ';
   const tap = taps[0]!;
   const last = trace[trace.length - 1]!;
   if (Math.hypot(tap.x - last.x, tap.y - last.y) > limits.tapMatchDistance) {
@@ -182,6 +203,34 @@ function checkKeys(
     input.x !== undefined &&
     input.y !== undefined &&
     Math.hypot(last.x - input.x, last.y - input.y) > 3
+  ) {
+    return 'path-does-not-reach-answer';
+  }
+  // No fixed-interval ("metronome") rule for keys: a held arrow key auto-repeats at a constant
+  // rate, and timestamps are whole ms (100 ms under Firefox's resistFingerprinting), so it would
+  // refuse real people while a script only needs to add jitter. The step, count and end-state
+  // rules below are what tie a key trace to the answer.
+  if (input.type === 'rotate' || input.type === 'ring') {
+    // Every key press turns by at most KEY_STEP_MAX degrees, from upright at the start.
+    for (let index = 1; index < trace.length; index += 1) {
+      const step = angleDistance(
+        (trace[index] as TraceSample).x,
+        (trace[index - 1] as TraceSample).x,
+      );
+      if (step > KEY_STEP_MAX) return 'impossible-speed';
+    }
+    if (input.angle !== undefined) {
+      if (angleDistance(last.x, input.angle) > 0.5) return 'path-does-not-reach-answer';
+      // Fewer presses than the distance needs: the trace was cut or made up.
+      if (trace.length < Math.floor(angleDistance(input.angle, 0) / KEY_STEP_MAX)) {
+        return 'too-few-samples';
+      }
+    }
+  }
+  if (
+    input.type === 'scale' &&
+    input.scale !== undefined &&
+    Math.abs(last.x - input.scale * 100) > 1
   ) {
     return 'path-does-not-reach-answer';
   }

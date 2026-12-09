@@ -61,7 +61,11 @@ export async function handleChallengeRequest(
   if (input.level !== undefined && !KELID_LEVELS.includes(input.level as KelidLevel))
     return bad('invalid level');
   const deviceId = input.deviceId;
-  if (deviceId !== undefined && (typeof deviceId !== 'string' || deviceId.length > 128)) {
+  // Empty is refused like in `parseSignals`: it would bind every such client to one shared `dev:`.
+  if (
+    deviceId !== undefined &&
+    (typeof deviceId !== 'string' || deviceId.length === 0 || deviceId.length > 128)
+  ) {
     return bad('invalid deviceId');
   }
   if (input.accessible !== undefined && typeof input.accessible !== 'boolean') {

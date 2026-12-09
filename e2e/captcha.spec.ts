@@ -83,7 +83,8 @@ async function startTestServer(): Promise<TestServer> {
       const headers: Record<string, string> = { 'Content-Type': 'text/html; charset=utf-8' };
       if (url.pathname === '/csp') {
         headers['Content-Security-Policy'] =
-          "default-src 'self' 'unsafe-inline' data:; worker-src 'none'";
+          // No inline styles at all: the widget must style itself through a constructable sheet.
+          "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self'; worker-src 'none'";
       }
       res.writeHead(200, headers);
       res.end(html(url.searchParams));
@@ -197,6 +198,12 @@ test('switching theme preserves in-progress puzzle state', async ({ page }) => {
 test('strict CSP (worker-src none) falls back to main-thread PoW and verifies', async ({
   page,
 }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text()) && !/worker/i.test(message.text())) {
+      violations.push(message.text());
+    }
+  });
   await page.goto(`${srv.url}/csp?locale=en`);
   const rightBtn = page.locator('[data-testid="rotate-right"]');
   await expect(rightBtn).toBeVisible();
@@ -209,6 +216,7 @@ test('strict CSP (worker-src none) falls back to main-thread PoW and verifies', 
 
   await expect(page.locator('[data-testid="kelid-verified"]')).toBeVisible();
   await expect(page.locator('#result')).toHaveText('{"ok":true}');
+  expect(violations).toEqual([]);
 });
 
 test('opt-in accessible non-visual challenge verifies end-to-end', async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { Clearance, ClearanceScope } from './clearance.js';
 import { ipPrefix as ipPrefixOf } from './ip.js';
+import { ADAPTIVE_POW_MAX } from './pow.js';
 import type { Kelid } from './kelid.js';
 import { createRateLimiter, type RateLimitRule, type RateLimiter } from './rate-limit.js';
 import type { Risk, RiskAssessment, RiskContext, RiskKeys } from './risk.js';
@@ -141,6 +142,8 @@ const DEFAULT_LIMITS: ChallengeLimits = {
   perDevice: { limit: 20, windowSeconds: 60 },
 };
 
+const POW_SCALE_WINDOW_MS = 15 * 60_000;
+
 const ORDER: Record<RiskLevel, number> = { allow: 0, pow: 1, captcha: 2, block: 3 };
 
 /** Ties the layers together: rate limit, risk score, challenge, verification and clearance. */
@@ -172,6 +175,31 @@ export function createGate(options: GateOptions): Gate {
   /** A challenge is bound to the device, or to the address when there is none. */
   const bindOf = (ip: string, deviceId: string | undefined): string =>
     deviceId !== undefined ? `dev:${deviceId}` : `ip:${ip}`;
+
+  /**
+   * Adaptive proof of work: the work grows with the failures of this address and device in the
+   * last 15 minutes (x2 per 2 failures, at most x8) and triples while the deployment is under
+   * attack. Best effort: a store error leaves the base difficulty (never blocks issuing).
+   */
+  async function scalePow(request: ChallengeRequest): Promise<number | undefined> {
+    const base = kelid.powDifficulty;
+    if (base === undefined) return undefined;
+    let factor = 1;
+    try {
+      if (await risk.isUnderAttack()) factor *= 3;
+      const failures = await risk.failuresSince(
+        { ip: request.ip },
+        { signals: request.deviceId === undefined ? undefined : { deviceId: request.deviceId } },
+        (options.clock ?? Date.now)() - POW_SCALE_WINDOW_MS,
+      );
+      factor *= Math.min(8, 2 ** Math.floor(failures / 2));
+    } catch (error) {
+      options.onError?.(error);
+    }
+    // The scaled work is capped at ADAPTIVE_POW_MAX so a slow phone still finishes within the
+    // client's time budget; a higher configured base is never lowered.
+    return factor === 1 ? undefined : Math.max(base, Math.min(ADAPTIVE_POW_MAX, base * factor));
+  }
 
   return {
     kelid,
@@ -261,10 +289,7 @@ export function createGate(options: GateOptions): Gate {
         }
       }
       try {
-        const scaledPow =
-          kelid.powDifficulty !== undefined && (await risk.isUnderAttack())
-            ? Math.min(50_000_000, kelid.powDifficulty * 3)
-            : undefined;
+        const scaledPow = await scalePow(request);
         return await kelid.challenge({
           action: request.action,
           bindTo: bindOf(request.ip, request.deviceId),

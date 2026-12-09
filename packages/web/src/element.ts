@@ -17,7 +17,7 @@ import {
   resolveMessages,
 } from './i18n.js';
 import { solvePow } from './pow.js';
-import { el, type PuzzleView } from './puzzles/common.js';
+import { el, type PuzzleContext, type PuzzleView } from './puzzles/common.js';
 import { createAccessiblePuzzle } from './puzzles/accessible.js';
 import { createIconsPuzzle } from './puzzles/icons.js';
 import { createLinkPuzzle } from './puzzles/link.js';
@@ -46,6 +46,48 @@ export interface KelidErrorDetail {
 
 /** Why the host asks for a new puzzle: shows the matching note. */
 export type ResetReason = 'invalid' | 'expired';
+
+const PUZZLE_VIEWS: Record<KelidType, (context: PuzzleContext) => PuzzleView> = {
+  slider: createSliderPuzzle,
+  rotate: createRotatePuzzle,
+  ring: createRingPuzzle,
+  scale: createScalePuzzle,
+  icons: createIconsPuzzle,
+  odd: createIconsPuzzle,
+  swap: createLinkPuzzle,
+  pair: createLinkPuzzle,
+  shadow: createLinkPuzzle,
+  gobang: createLinkPuzzle,
+  keypath: createLinkPuzzle,
+};
+
+let sharedSheet: CSSStyleSheet | null | undefined;
+
+/**
+ * Applies the styles without an inline `<style>` element where the browser can: a constructable
+ * stylesheet is not blocked by a strict `style-src` CSP, a `<style>` text node is (unless the page
+ * allows `'unsafe-inline'`), so that is only the fallback.
+ */
+function applyStyles(root: ShadowRoot): void {
+  try {
+    if (sharedSheet === undefined) {
+      sharedSheet =
+        typeof CSSStyleSheet !== 'undefined' && 'adoptedStyleSheets' in root
+          ? new CSSStyleSheet()
+          : null;
+      sharedSheet?.replaceSync(STYLES);
+    }
+    if (sharedSheet !== null) {
+      root.adoptedStyleSheets = [sharedSheet];
+      return;
+    }
+  } catch {
+    sharedSheet = null;
+  }
+  const style = document.createElement('style');
+  style.textContent = STYLES;
+  root.append(style);
+}
 
 type State = 'idle' | 'loading' | 'ready' | 'solving' | 'solved' | 'error';
 
@@ -155,8 +197,7 @@ export class KelidCaptchaElement extends HTMLElement {
   constructor() {
     super();
     this.#root = this.attachShadow({ mode: 'open' });
-    const style = document.createElement('style');
-    style.textContent = STYLES;
+    applyStyles(this.#root);
     this.#container.append(
       this.#title,
       this.#text,
@@ -168,16 +209,17 @@ export class KelidCaptchaElement extends HTMLElement {
       this.#helpText,
       el('div', { class: 'footer' }, this.#accessibleToggle, this.#refresh, this.#confirm),
     );
-    this.#root.append(style, this.#container);
+    this.#root.append(this.#container);
     this.#accessibleToggle.addEventListener('click', () => void this.#toggleAccessible());
     this.#refresh.addEventListener('click', () => void this.refresh());
     this.#confirm.addEventListener('click', () => void this.#submit());
     const checkTrust = (event: Event): void => {
       if (event.isTrusted === false) this.#untrustedEvent = true;
     };
-    this.#container.addEventListener('pointerdown', checkTrust, { capture: true });
-    this.#container.addEventListener('keydown', checkTrust, { capture: true });
-    this.#container.addEventListener('click', checkTrust, { capture: true });
+    // Script-made events (`dispatchEvent`, `element.click()`) are never trusted; a real gesture is.
+    for (const type of ['pointerdown', 'pointerup', 'keydown', 'click', 'input']) {
+      this.#container.addEventListener(type, checkTrust, { capture: true });
+    }
   }
 
   // ---- public API -------------------------------------------------------------------------
@@ -218,6 +260,7 @@ export class KelidCaptchaElement extends HTMLElement {
    * `reason` from the response (`invalid` shows "that was not right", `expired` shows "timed out").
    */
   reset(reason?: ResetReason): Promise<void> {
+    if (!this.isConnected) return Promise.resolve();
     this.#solution = undefined;
     this.#attempt = reason === undefined ? 1 : this.#attempt + 1;
     return this.#load({ notice: reason });
@@ -332,6 +375,8 @@ export class KelidCaptchaElement extends HTMLElement {
       // A newer request (or a disconnect) superseded this one: never let a late response win.
       if (sequence !== this.#sequence) return;
       this.#challenge = challenge;
+      // `fillTimeMs` counts from the moment this puzzle appeared, not from page load.
+      this.#startedAt = Date.now();
       this.#startPow(challenge);
       if (!isPuzzle(challenge) && !isAccessible(challenge)) {
         // The invisible level: only proof of work, solved without any interaction.
@@ -389,18 +434,7 @@ export class KelidCaptchaElement extends HTMLElement {
       },
       onConfirm: () => void this.#submit(),
     };
-    const view =
-      challenge.type === 'slider'
-        ? createSliderPuzzle(context)
-        : challenge.type === 'rotate'
-          ? createRotatePuzzle(context)
-          : challenge.type === 'ring'
-            ? createRingPuzzle(context)
-            : challenge.type === 'scale'
-              ? createScalePuzzle(context)
-              : challenge.type === 'icons' || challenge.type === 'odd'
-                ? createIconsPuzzle(context)
-                : createLinkPuzzle(context);
+    const view = PUZZLE_VIEWS[challenge.type](context);
     this.#view = view;
     this.#puzzleBox.append(view.element);
   }

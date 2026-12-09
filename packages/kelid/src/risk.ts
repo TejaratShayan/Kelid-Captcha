@@ -80,6 +80,33 @@ const DISTINCT_CAP = 1000;
  * Identifiers are hashed before they reach the store.
  */
 export function createRisk(options: RiskOptions): Risk {
+  return withCanonicalKeys(createRiskEngine(options));
+}
+
+/**
+ * Account and subject are attacker-chosen strings: `Bob`, ` bob ` and a full-width spelling of
+ * `bob` must land on the counters of `bob`, otherwise a guesser dodges its own failure window by
+ * changing the spelling. Applied once at the edge so every method sees the same keys.
+ */
+function withCanonicalKeys(risk: Risk): Risk {
+  const canon = (value: string | undefined): string | undefined =>
+    value?.normalize('NFKC').trim().toLowerCase();
+  const keysOf = (keys: RiskKeys): RiskKeys => ({
+    ...keys,
+    account: canon(keys.account),
+    subject: canon(keys.subject),
+  });
+  return {
+    config: risk.config,
+    assess: (action, keys, context) => risk.assess(action, keysOf(keys), context),
+    recordOutcome: (action, keys, outcome, context) =>
+      risk.recordOutcome(action, keysOf(keys), outcome, context),
+    failuresSince: (keys, context, sinceMs) => risk.failuresSince(keysOf(keys), context, sinceMs),
+    isUnderAttack: () => risk.isUnderAttack(),
+  };
+}
+
+function createRiskEngine(options: RiskOptions): Risk {
   const config = resolveRiskConfig(options.config);
   const store = options.store;
   const clock = options.clock ?? Date.now;

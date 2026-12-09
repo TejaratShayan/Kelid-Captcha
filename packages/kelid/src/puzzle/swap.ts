@@ -122,32 +122,26 @@ export function generateSwap(rng: Rng): GeneratedPuzzle {
   swapTiles(scene, best.a, best.b);
 
   // The grid: a light line with a dark one beside it, the same around every tile.
+  const blend = (x: number, y: number, level: number, amount: number): void => {
+    const at = (y * SWAP_WIDTH + x) * 4;
+    for (let k = 0; k < 3; k += 1) {
+      scene.data[at + k] = (scene.data[at + k] as number) * (1 - amount) + level * amount;
+    }
+  };
+  const GRID_LINE = [
+    [-1, 0, 0.45],
+    [0, 255, 0.6],
+  ] as const;
   for (let col = 1; col < SWAP_COLUMNS; col += 1) {
-    const x = col * TILE_WIDTH;
     for (let y = 0; y < SWAP_HEIGHT; y += 1) {
-      for (const [dx, level, amount] of [
-        [-1, 0, 0.45],
-        [0, 255, 0.6],
-      ] as const) {
-        const at = (y * SWAP_WIDTH + x + dx) * 4;
-        for (let k = 0; k < 3; k += 1) {
-          scene.data[at + k] = (scene.data[at + k] as number) * (1 - amount) + level * amount;
-        }
-      }
+      for (const [offset, level, amount] of GRID_LINE)
+        blend(col * TILE_WIDTH + offset, y, level, amount);
     }
   }
   for (let row = 1; row < SWAP_ROWS; row += 1) {
-    const y = row * TILE_HEIGHT;
     for (let x = 0; x < SWAP_WIDTH; x += 1) {
-      for (const [dy, level, amount] of [
-        [-1, 0, 0.45],
-        [0, 255, 0.6],
-      ] as const) {
-        const at = ((y + dy) * SWAP_WIDTH + x) * 4;
-        for (let k = 0; k < 3; k += 1) {
-          scene.data[at + k] = (scene.data[at + k] as number) * (1 - amount) + level * amount;
-        }
-      }
+      for (const [offset, level, amount] of GRID_LINE)
+        blend(x, row * TILE_HEIGHT + offset, level, amount);
     }
   }
   scene.addGrain(rng.pixelNoise(), rng.range(rng.style.grain) / 2);

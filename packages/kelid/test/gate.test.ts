@@ -119,7 +119,10 @@ describe('scenario: a normal user', () => {
     const req = w.request({ minLevel: 'captcha' });
     const wrong = await w.solved(req);
     const bad = await refusal(
-      w.gate.enforce({ ...req, solution: { ...wrong, x: 1, y: 1, angle: 1, taps: [] } }),
+      w.gate.enforce({
+        ...req,
+        solution: { ...wrong, x: 1, y: 1, angle: 1, scale: 0.01, taps: [] },
+      }),
     );
     expect(bad.details).toMatchObject({ level: 'captcha', reason: 'invalid' });
     const stale = await w.solved(req);
@@ -147,7 +150,7 @@ describe('scenario: a normal user', () => {
       try {
         await w.gate.enforce({
           ...req,
-          solution: { ...wrong, x: 1, y: 1, angle: 1, taps: [] },
+          solution: { ...wrong, x: 1, y: 1, angle: 1, scale: 0.01, taps: [] },
         });
       } catch (error) {
         if (error instanceof KelidGateError && error.code === 'blocked') {
