@@ -21,7 +21,9 @@ import { el, type PuzzleView } from './puzzles/common.js';
 import { createAccessiblePuzzle } from './puzzles/accessible.js';
 import { createIconsPuzzle } from './puzzles/icons.js';
 import { createLinkPuzzle } from './puzzles/link.js';
+import { createRingPuzzle } from './puzzles/ring.js';
 import { createRotatePuzzle } from './puzzles/rotate.js';
+import { createScalePuzzle } from './puzzles/scale.js';
 import { createSliderPuzzle } from './puzzles/slider.js';
 import { collectSignals } from './signals.js';
 import { STYLES } from './styles.js';
@@ -392,9 +394,13 @@ export class KelidCaptchaElement extends HTMLElement {
         ? createSliderPuzzle(context)
         : challenge.type === 'rotate'
           ? createRotatePuzzle(context)
-          : challenge.type === 'icons'
-            ? createIconsPuzzle(context)
-            : createLinkPuzzle(context);
+          : challenge.type === 'ring'
+            ? createRingPuzzle(context)
+            : challenge.type === 'scale'
+              ? createScalePuzzle(context)
+              : challenge.type === 'icons' || challenge.type === 'odd'
+                ? createIconsPuzzle(context)
+                : createLinkPuzzle(context);
     this.#view = view;
     this.#puzzleBox.append(view.element);
   }

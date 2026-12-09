@@ -29,10 +29,10 @@ export function createLinkPuzzle(ctx: PuzzleContext): PuzzleView {
   const { challenge, messages: m } = ctx;
   const type = challenge.type;
   const { width, height } = challenge;
-  const columns = type === 'swap' ? (challenge.columns ?? 0) : 0;
-  const rows = type === 'swap' ? (challenge.rows ?? 0) : 0;
+  const columns = type === 'swap' || type === 'gobang' ? (challenge.columns ?? 0) : 0;
+  const rows = type === 'swap' || type === 'gobang' ? (challenge.rows ?? 0) : 0;
   const tiled = columns > 0 && rows > 0;
-  const texts = m[type as 'swap' | 'pair' | 'shadow'];
+  const texts = m[type as 'swap' | 'pair' | 'shadow' | 'gobang' | 'keypath'];
 
   let points: Point[] = [];
   let ghost: { from: Point; to: Point } | undefined;

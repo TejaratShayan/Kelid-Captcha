@@ -13,7 +13,18 @@ import { registerAllLocales } from '../src/locales/index.js';
 import { STYLES } from '../src/styles.js';
 import type { KelidSolution } from '../src/index.js';
 
-type Type = 'slider' | 'rotate' | 'icons' | 'swap' | 'pair' | 'shadow';
+type Type =
+  | 'slider'
+  | 'rotate'
+  | 'icons'
+  | 'swap'
+  | 'pair'
+  | 'shadow'
+  | 'ring'
+  | 'gobang'
+  | 'odd'
+  | 'scale'
+  | 'keypath';
 
 /** A real Kelid server behind a fake `fetch`; time is real but puzzles are the known ones. */
 function server(
@@ -484,5 +495,58 @@ describe('<kelid-captcha>', () => {
       bindTo: `dev:${element.signals.deviceId}`,
     });
     expect(verdict.ok).toBe(true);
+  });
+
+  it('mounts and solves the new ring and scale puzzle views end-to-end', async () => {
+    // 1. Ring puzzle (shownAngle = 120 -> 16 clicks of +15° = 240° -> 120 + 240 = 360°).
+    const srv = server();
+    srv.forced.type = 'ring';
+    const ringEl = await mount(srv);
+    await settle(() => q(ringEl, '[data-testid="puzzle-ring"]') !== null);
+    const rightBtn = q(ringEl, '[data-testid="ring-right"]') as HTMLButtonElement;
+    const ringSolved = new Promise<KelidSolution>((resolve) =>
+      ringEl.addEventListener('kelid-solved', (event) =>
+        resolve((event as CustomEvent<KelidSolution>).detail),
+      ),
+    );
+    for (let i = 0; i < 16; i += 1) {
+      const click = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(click, 'timeStamp', { value: 1000 + i * 40 });
+      rightBtn.dispatchEvent(click);
+    }
+    (q(ringEl, '[data-testid="kelid-confirm"]') as HTMLButtonElement).click();
+    const ringSolution = await ringSolved;
+    expect(ringSolution.type).toBe('ring');
+    const ringVerdict = await srv.kelid.verify(ringSolution, {
+      action: 'login',
+      bindTo: `dev:${ringEl.signals.deviceId}`,
+    });
+    expect(ringVerdict.ok).toBe(true);
+    ringEl.remove();
+
+    // 2. Scale puzzle (targetScale = 1.3 -> 5 clicks of +0.06 = 1.30).
+    srv.forced.type = 'scale';
+    const scaleEl = await mount(srv);
+    await settle(() => q(scaleEl, '[data-testid="puzzle-scale"]') !== null);
+    const biggerBtn = q(scaleEl, '[data-testid="scale-bigger"]') as HTMLButtonElement;
+    const scaleSolved = new Promise<KelidSolution>((resolve) =>
+      scaleEl.addEventListener('kelid-solved', (event) =>
+        resolve((event as CustomEvent<KelidSolution>).detail),
+      ),
+    );
+    for (let i = 0; i < 5; i += 1) {
+      const click = new MouseEvent('click', { bubbles: true });
+      Object.defineProperty(click, 'timeStamp', { value: 2000 + i * 90 });
+      biggerBtn.dispatchEvent(click);
+    }
+    (q(scaleEl, '[data-testid="kelid-confirm"]') as HTMLButtonElement).click();
+    const scaleSolution = await scaleSolved;
+    expect(scaleSolution.type).toBe('scale');
+    expect(scaleSolution.scale).toBeCloseTo(1.3, 2);
+    const scaleVerdict = await srv.kelid.verify(scaleSolution, {
+      action: 'login',
+      bindTo: `dev:${scaleEl.signals.deviceId}`,
+    });
+    expect(scaleVerdict.ok).toBe(true);
   });
 });

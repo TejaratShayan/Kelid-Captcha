@@ -101,6 +101,71 @@ export const knownPuzzle = async (type: KelidType): Promise<GeneratedPuzzle> => 
           toTolerance: 26,
         },
       };
+    case 'ring':
+      return {
+        type,
+        image,
+        piece: Buffer.from('piece'),
+        width: 216,
+        height: 216,
+        pieceWidth: 124,
+        pieceHeight: 124,
+        answer: { kind: 'ring', shownAngle: 120, tolerance: 14 },
+      };
+    case 'gobang':
+      return {
+        type,
+        image,
+        width: 240,
+        height: 240,
+        count: 2,
+        columns: 4,
+        rows: 4,
+        answer: {
+          kind: 'gobang',
+          columns: 4,
+          rows: 4,
+          tileWidth: 60,
+          tileHeight: 60,
+          from: { col: 0, row: 3 },
+          to: { col: 2, row: 0 },
+        },
+      };
+    case 'odd':
+      return {
+        type,
+        image,
+        width: 360,
+        height: 220,
+        count: 1,
+        answer: { kind: 'odd', target: { x: 210, y: 110 }, tolerance: 26 },
+      };
+    case 'scale':
+      return {
+        type,
+        image,
+        piece: Buffer.from('piece'),
+        width: 360,
+        height: 220,
+        pieceWidth: 128,
+        pieceHeight: 128,
+        answer: { kind: 'scale', targetScale: 1.3, tolerance: 0.11 },
+      };
+    case 'keypath':
+      return {
+        type,
+        image,
+        width: 360,
+        height: 220,
+        count: 2,
+        answer: {
+          kind: 'keypath',
+          from: { x: 44, y: 110 },
+          to: { x: 316, y: 176 },
+          fromTolerance: 30,
+          toTolerance: 30,
+        },
+      };
   }
 };
 
@@ -158,6 +223,39 @@ export function humanAnswer(type: KelidType): Omit<KelidSolution, 'id' | 'powNum
       return { type, ...linkDrag({ x: 62, y: 72 }, { x: 278, y: 178 }, 22) };
     case 'shadow':
       return { type, ...linkDrag({ x: 128, y: 188 }, { x: 222, y: 62 }, 23) };
+    case 'ring':
+      return {
+        type,
+        angle: 240,
+        trace: humanDrag(0, 100, { seed: 6, durationMs: 1100 }).map((s) => ({
+          ...s,
+          x: 108 + 50 * Math.cos(s.x / 50),
+          y: 108 + 50 * Math.sin(s.x / 50),
+        })),
+      };
+    case 'gobang':
+      return { type, ...linkDrag({ x: 30, y: 210 }, { x: 150, y: 30 }, 24) };
+    case 'odd':
+      return {
+        type,
+        taps: [{ x: 212, y: 109 }],
+        input: 'pointer',
+        trace: [{ t: 0, x: 212, y: 109 }],
+      };
+    case 'scale':
+      return {
+        type,
+        scale: 1.3,
+        input: 'keyboard',
+        trace: [
+          { t: 0, x: 105, y: 0 },
+          { t: 180, x: 115, y: 0 },
+          { t: 360, x: 125, y: 0 },
+          { t: 540, x: 130, y: 0 },
+        ],
+      };
+    case 'keypath':
+      return { type, ...linkDrag({ x: 44, y: 110 }, { x: 316, y: 176 }, 25) };
   }
 }
 

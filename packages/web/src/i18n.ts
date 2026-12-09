@@ -22,6 +22,11 @@ export interface Messages {
   swap: { text: string; stage: string; keys: string };
   pair: { text: string; stage: string; keys: string };
   shadow: { text: string; stage: string; keys: string };
+  ring: { text: string; handle: string };
+  gobang: { text: string; stage: string; keys: string };
+  odd: { text: string; stage: string; keys: string };
+  scale: { text: string; handle: string; smaller: string; bigger: string };
+  keypath: { text: string; stage: string; keys: string };
   accessible: {
     toggle: string;
     visual: string;
@@ -87,6 +92,31 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
       stage: 'Picture with a silhouette and objects',
       keys: 'Use the arrow keys to move the marker; press Enter or Space on the object, then on the silhouette. Backspace undoes the last choice.',
     },
+    ring: {
+      text: 'Turn the inner ring until its edges line up with the outer picture. Drag it or use the buttons.',
+      handle: 'Inner ring rotation',
+    },
+    gobang: {
+      text: 'Move the matching piece onto the empty square to complete a line of three identical shapes.',
+      stage: 'Grid board with shapes',
+      keys: 'Use the arrow keys to move tile by tile, Enter or Space to pick the piece and then the empty square.',
+    },
+    odd: {
+      text: 'Tap the one shape that is different from all the others.',
+      stage: 'Picture with shapes',
+      keys: 'Use the arrow keys to move the marker and Enter or Space to pick the odd shape.',
+    },
+    scale: {
+      text: 'Resize the shape with the slider until it fits the dark silhouette in the middle.',
+      handle: 'Shape size',
+      smaller: 'Smaller',
+      bigger: 'Bigger',
+    },
+    keypath: {
+      text: 'Follow the path from the golden key to the shield at its other end. Drag from the key to that shield, or tap both.',
+      stage: 'Picture with curved paths, a key and shields',
+      keys: 'Use the arrow keys to move the marker; press Enter or Space on the golden key, then on the connected shield.',
+    },
     accessible: {
       toggle: 'Audio / text',
       visual: 'Visual puzzle',
@@ -149,6 +179,31 @@ export const MESSAGES: Record<BuiltInLocale, Messages> = {
       text: 'شیئی را که با سایه‌ی تیره جور است روی همان سایه بکشید؛ یا اول شیء و سپس سایه را لمس کنید.',
       stage: 'تصویر سایه و شیءها',
       keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید؛ نخست روی شیء و بعد روی سایه Enter یا فاصله بزنید. Backspace انتخاب آخر را برمی‌دارد.',
+    },
+    ring: {
+      text: 'حلقه‌ی میانی را بچرخانید تا خطوط آن دقیقاً با تصویر بیرونی جفت شود. می‌توانید آن را بکشید یا از دکمه‌ها استفاده کنید.',
+      handle: 'چرخش حلقه‌ی میانی',
+    },
+    gobang: {
+      text: 'مهره‌ی هم‌شکل را به خانه‌ی خالی ببرید تا سه شکل یکسان در یک ردیف کامل شوند.',
+      stage: 'صفحه‌ی مهره‌ها',
+      keys: 'با کلیدهای جهت‌دار بین خانه‌ها حرکت کنید و با Enter یا فاصله ابتدا مهره و سپس خانه‌ی خالی را انتخاب کنید.',
+    },
+    odd: {
+      text: 'یک شکلی را که با بقیه‌ی شکل‌ها فرق دارد لمس کنید.',
+      stage: 'تصویر شکل‌ها',
+      keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید و با Enter یا فاصله شکل متفاوت را انتخاب کنید.',
+    },
+    scale: {
+      text: 'اندازه‌ی شکل را با لغزنده تغییر دهید تا دقیقاً روی سایه‌ی تیره‌ی وسط تصویر بنشیند.',
+      handle: 'اندازه‌ی شکل',
+      smaller: 'کوچک‌تر',
+      bigger: 'بزرگ‌تر',
+    },
+    keypath: {
+      text: 'مسیر متصل به کلید طلایی را تا سپر انتهای آن دنبال کنید؛ از کلید تا آن سپر بکشید یا هر دو را لمس کنید.',
+      stage: 'تصویر مسیرهای خمیده، کلید و سپرها',
+      keys: 'با کلیدهای جهت‌دار نشانه را حرکت دهید؛ نخست روی کلید طلایی و بعد روی سپر متصل Enter یا فاصله بزنید.',
     },
     accessible: {
       toggle: 'چالش متنی / صوتی',

@@ -50,7 +50,7 @@ export const TRACE_LIMITS = {
 export type TraceLimits = { -readonly [K in keyof typeof TRACE_LIMITS]: number };
 
 /** Types answered with two points (from, to): a drag, two taps, or keys. */
-const LINK_TYPES: readonly KelidType[] = ['swap', 'pair', 'shadow'];
+const LINK_TYPES: readonly KelidType[] = ['swap', 'pair', 'shadow', 'gobang', 'keypath'];
 
 export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS): string | null {
   const { trace } = input;
@@ -61,10 +61,26 @@ export function checkTrace(input: TraceInput, limits: TraceLimits = TRACE_LIMITS
     }
   }
   if (input.type === 'icons') return checkTaps(input, trace, limits);
+  if (input.type === 'odd') return checkSingleTap(input, trace, limits);
   if (LINK_TYPES.includes(input.type)) return checkLink(input, trace, limits);
   return input.input === 'keyboard'
     ? checkKeys(input, trace, limits)
     : checkDrag(input, trace, limits);
+}
+
+function checkSingleTap(
+  input: TraceInput,
+  trace: readonly TraceSample[],
+  limits: TraceLimits,
+): string | null {
+  const taps = input.taps ?? [];
+  if (taps.length !== 1 || trace.length === 0) return 'taps-and-trace-differ';
+  const tap = taps[0]!;
+  const last = trace[trace.length - 1]!;
+  if (Math.hypot(tap.x - last.x, tap.y - last.y) > limits.tapMatchDistance) {
+    return 'taps-and-trace-differ';
+  }
+  return null;
 }
 
 function checkDrag(

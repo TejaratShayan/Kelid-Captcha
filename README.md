@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
-  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~47%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~47 KB" />
+  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~58%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~58 KB" />
   <img src="https://img.shields.io/badge/coverage-92%25-11803f?style=flat-square" alt="Code coverage 92%" />
   <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
@@ -40,7 +40,7 @@ scoring** that decide when a user has to solve anything at all.
 </div>
 
 - Zero runtime dependencies on the server (Node 20+, ESM, full TypeScript types).
-- Six puzzle types drawn as raster PNGs on the server across **18 procedural scene families**, **8 upright rotate scenes**, and **40 distinct icon glyphs**: slider, rotate, ordered icons, swap, pair, shadow.
+- **Eleven** puzzle types drawn as raster PNGs on the server across **18 procedural scene families**, **8 upright rotate scenes**, and **40 distinct icon glyphs**: `slider`, `rotate`, `icons`, `swap`, `pair`, `shadow`, `ring`, `gobang`, `odd`, `scale`, `keypath`.
 - Single use, atomic: a challenge can be redeemed once, even under parallel requests.
 - Proof of work in an inline Web Worker, a motion check, a per-deployment look, risk-based escalation.
 - Pointer, touch, keyboard and screen-reader paths for every puzzle; Persian and English; RTL.
@@ -62,7 +62,7 @@ demo/              Interactive GitHub Pages playground
 
 ## Puzzles
 
-All six puzzle types are drawn as raster PNGs directly on your server with no external dependencies, rendered inside `<kelid-captcha>` in light, dark, and RTL modes:
+All eleven puzzle types are drawn as raster PNGs directly on your server with no external dependencies, rendered inside `<kelid-captcha>` in light, dark, and RTL modes. The newest five (`ring`, `gobang`, `odd`, `scale`, `keypath`) are shown below the animated originals:
 
 |                    `slider` (Light)                     |                         `rotate` (Dark)                          |                          `icons` (Persian RTL)                          |
 | :-----------------------------------------------------: | :--------------------------------------------------------------: | :---------------------------------------------------------------------: |
@@ -73,6 +73,14 @@ All six puzzle types are drawn as raster PNGs directly on your server with no ex
 | :-------------------------------------------------: | :-------------------------------------------------: | :-----------------------------------------------------: |
 | ![Swap puzzle animation](docs/images/demo-swap.gif) | ![Pair puzzle animation](docs/images/demo-pair.gif) | ![Shadow puzzle animation](docs/images/demo-shadow.gif) |
 |    Tap or drag the two tiles that traded places     |   Find the two identical shapes in the same pose    |    Drag the matching object onto the dark silhouette    |
+
+| Type      | What the user does                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| `ring`    | Turn the inner disc until its picture lines up seamlessly with the outer ring.                         |
+| `gobang`  | Move the matching piece onto the empty square to complete a line of three identical shapes.            |
+| `odd`     | Tap the one shape that differs from all the others.                                                    |
+| `scale`   | Resize the shape with a slider (or `-` / `+`) until it exactly fits the dark silhouette.               |
+| `keypath` | Follow the curved path from the golden key to the shield at its far end (drag, two taps, or the keys). |
 
 ## Layers of defence
 
@@ -613,7 +621,7 @@ Variables: `--kelid-bg`, `--kelid-surface`, `--kelid-fg`, `--kelid-muted`, `--ke
 
 ## Internationalisation
 
-Core `@kelid/web` bundles English (`en`) and Persian (`fa`, RTL) to stay lean (`~47 KB` minified). Seven additional locales — Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`) — are shipped in the tree-shakeable `@kelid/web/locales` subpath (or pre-registered in `@kelid/web/bundle-all` / `dist/kelid.all.min.js` for zero-build `<script>` usage). Set `locale="..."` or rely on the page `lang` attribute.
+Core `@kelid/web` bundles English (`en`) and Persian (`fa`, RTL) to stay lean (`~58 KB` minified). Seven additional locales — Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`) — are shipped in the tree-shakeable `@kelid/web/locales` subpath (or pre-registered in `@kelid/web/bundle-all` / `dist/kelid.all.min.js` for zero-build `<script>` usage). Set `locale="..."` or rely on the page `lang` attribute.
 
 ```js
 // Load only the extra locale(s) you need, or register all 7 at once:
@@ -688,7 +696,7 @@ one at a time (`npm run bench`):
 | `shadow` | 40.1      | 67.1   | 29.9       |
 
 Numbers vary with hardware: run `npm run bench` for yours. Verification is a store round trip plus a
-SHA-256, well under a millisecond of CPU. The core browser bundle (`en` + `fa`) is about 47 KB minified (`dist/kelid.all.min.js` with all 9 locales is ~79 KB).
+SHA-256, well under a millisecond of CPU. The core browser bundle (`en` + `fa`) is about 58 KB minified (`dist/kelid.all.min.js` with all 9 locales is ~103 KB).
 
 ## FAQ
 

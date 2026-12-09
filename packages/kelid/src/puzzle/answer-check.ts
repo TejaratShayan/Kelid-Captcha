@@ -22,7 +22,12 @@ interface Tile {
 
 /** The tiles under two taps; undefined unless there are exactly two taps inside the picture. */
 function tilesOf(
-  answer: Extract<PuzzleAnswer, { kind: 'swap' }>,
+  answer: {
+    readonly columns: number;
+    readonly rows: number;
+    readonly tileWidth: number;
+    readonly tileHeight: number;
+  },
   taps: readonly Point[] | undefined,
 ): [Tile, Tile] | undefined {
   if (taps === undefined || taps.length !== 2) return undefined;
@@ -90,6 +95,41 @@ export function isPuzzleAnswerCorrect(answer: PuzzleAnswer, solution: KelidSolut
         const tap = taps[index] as { x: number; y: number };
         return Math.hypot(tap.x - target.x, tap.y - target.y) <= answer.tolerance;
       });
+    }
+    case 'ring':
+      return (
+        finite(solution.angle) &&
+        angleDistance(answer.shownAngle + solution.angle, 0) <= answer.tolerance
+      );
+    case 'gobang': {
+      const tiles = tilesOf(answer, solution.taps);
+      if (tiles === undefined) return false;
+      const [first, second] = tiles;
+      return (
+        first.col === answer.from.col &&
+        first.row === answer.from.row &&
+        second.col === answer.to.col &&
+        second.row === answer.to.row
+      );
+    }
+    case 'odd': {
+      const taps = solution.taps;
+      if (taps === undefined || taps.length !== 1) return false;
+      const tap = taps[0] as Point;
+      return Math.hypot(tap.x - answer.target.x, tap.y - answer.target.y) <= answer.tolerance;
+    }
+    case 'scale':
+      return (
+        finite(solution.scale) && Math.abs(solution.scale - answer.targetScale) <= answer.tolerance
+      );
+    case 'keypath': {
+      const taps = solution.taps;
+      if (taps === undefined || taps.length !== 2) return false;
+      const [grab, drop] = taps as [Point, Point];
+      return (
+        Math.hypot(grab.x - answer.from.x, grab.y - answer.from.y) <= answer.fromTolerance &&
+        Math.hypot(drop.x - answer.to.x, drop.y - answer.to.y) <= answer.toTolerance
+      );
     }
     case 'accessible':
       return (
