@@ -522,7 +522,7 @@ export function createKelid(options: KelidOptions): Kelid {
       if (
         expected !== null &&
         expected !== undefined &&
-        (now === undefined || expected !== softKey(now))
+        (now === undefined || !safeEqual(expected, softKey(now)))
       ) {
         return { outcome: 'escalate', finding: 'context' };
       }

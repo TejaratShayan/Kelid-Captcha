@@ -106,8 +106,24 @@ export function createCheckbox({
   };
   let lastPointerType = 'mouse';
 
-  const localPoint = (event: { clientX: number; clientY: number }): { x: number; y: number } => {
-    const rect = control.getBoundingClientRect();
+  let cachedRect: DOMRect | undefined;
+  let rectAt = -Infinity;
+  const invalidateRect = (): void => {
+    cachedRect = undefined;
+  };
+  const controlRect = (fresh = false): DOMRect => {
+    const now = performance.now();
+    if (fresh || cachedRect === undefined || now - rectAt > 150) {
+      cachedRect = control.getBoundingClientRect();
+      rectAt = now;
+    }
+    return cachedRect;
+  };
+  const localPoint = (
+    event: { clientX: number; clientY: number },
+    fresh = false,
+  ): { x: number; y: number } => {
+    const rect = controlRect(fresh);
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
 
@@ -117,6 +133,12 @@ export function createCheckbox({
   // box, and nothing is recorded before the box is shown or after it was activated.
   const moves: { x: number; y: number; time: number }[] = [];
   const doc = host.ownerDocument;
+  const win = doc.defaultView;
+  const stopWatching = (): void => {
+    doc.removeEventListener('pointermove', onMove);
+    win?.removeEventListener('scroll', invalidateRect, true);
+    win?.removeEventListener('resize', invalidateRect);
+  };
   const onMove = (event: PointerEvent): void => {
     // A finger leaves no hover path; only a mouse or pen approaches the box.
     if (disabled || done || event.pointerType === 'touch') return;
@@ -126,9 +148,14 @@ export function createCheckbox({
     if (point.x < -1000 || point.y < -1000 || point.x > 4000 || point.y > 4000) return;
     moves.push({ x: point.x, y: point.y, time: event.timeStamp });
     const oldest = event.timeStamp - APPROACH_WINDOW_MS;
-    while (moves.length > APPROACH_MAX_SAMPLES || (moves[0] as { time: number }).time < oldest) {
-      moves.shift();
+    let drop = 0;
+    while (
+      moves.length - drop > APPROACH_MAX_SAMPLES ||
+      (drop < moves.length && (moves[drop] as { time: number }).time < oldest)
+    ) {
+      drop += 1;
     }
+    if (drop > 0) moves.splice(0, drop);
   };
 
   function activate(
@@ -138,7 +165,8 @@ export function createCheckbox({
   ): void {
     if (disabled || done) return;
     done = true;
-    const rect = control.getBoundingClientRect();
+    stopWatching();
+    const rect = controlRect(true);
     const width = clamp(Math.round(rect.width), BOX_MIN, BOX_MAX);
     const height = clamp(Math.round(rect.height), BOX_MIN, BOX_MAX);
     // A key press has no position: it counts as the middle of the box.
@@ -192,7 +220,7 @@ export function createCheckbox({
     // `detail` is 0 for a click made by a keyboard or an assistive technology.
     const input =
       event.detail === 0 ? 'keyboard' : lastPointerType === 'touch' ? 'touch' : 'pointer';
-    activate(input, localPoint(event), event.timeStamp);
+    activate(input, localPoint(event, true), event.timeStamp);
   });
   control.addEventListener('keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
@@ -200,6 +228,8 @@ export function createCheckbox({
     if (!event.repeat) activate('keyboard', undefined, event.timeStamp);
   });
   doc.addEventListener('pointermove', onMove, { passive: true });
+  win?.addEventListener('scroll', invalidateRect, { passive: true, capture: true });
+  win?.addEventListener('resize', invalidateRect, { passive: true });
   refresh();
 
   return {
@@ -215,10 +245,14 @@ export function createCheckbox({
     setSolved(value, accepted) {
       solved = value;
       confirmed = value && accepted;
+      if (value && frame !== undefined) {
+        cancelAnimationFrame(frame);
+        frame = undefined;
+      }
       refresh();
     },
     destroy() {
-      doc.removeEventListener('pointermove', onMove);
+      stopWatching();
       if (frame !== undefined) cancelAnimationFrame(frame);
       moves.length = 0;
       recorder.reset();
