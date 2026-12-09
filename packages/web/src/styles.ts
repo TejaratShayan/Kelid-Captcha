@@ -103,6 +103,16 @@ export const STYLES = `
 .piece img { width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .disc { width: min(100%, 240px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 3px solid var(--kelid-bg); box-shadow: 0 0 0 1px var(--kelid-border); touch-action: none; cursor: grab; user-select: none; }
 .disc img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+.ring-stage { position: relative; width: min(100%, 240px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 3px solid var(--kelid-bg); box-shadow: 0 0 0 1px var(--kelid-border); direction: ltr; user-select: none; }
+.ring-stage > img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; pointer-events: none; }
+.ring-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; cursor: grab; touch-action: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--kelid-bg) 80%, transparent); }
+.ring-inner:active { cursor: grabbing; }
+.ring-inner:focus-visible { outline: 3px solid var(--kelid-accent); outline-offset: 2px; }
+.ring-inner-img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.scale-stage { overflow: hidden; cursor: default; }
+.scale-piece { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(1); pointer-events: none; -webkit-user-drag: none; }
+.scale-controls { width: 100%; max-width: 360px; }
+.scale-range { flex: 1; accent-color: var(--kelid-accent); min-height: 36px; cursor: pointer; }
 .buttons, .row { display: flex; align-items: center; gap: 10px; }
 .row { direction: inherit; }
 .progress { font-size: 13px; color: var(--kelid-muted); }

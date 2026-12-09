@@ -1,5 +1,17 @@
-/** The puzzle types. `swap`, `pair` and `shadow` are answered with two points (from, to). */
-export const KELID_TYPES = ['slider', 'rotate', 'icons', 'swap', 'pair', 'shadow'] as const;
+/** All 11 built-in puzzle types. */
+export const KELID_TYPES = [
+  'slider',
+  'rotate',
+  'icons',
+  'swap',
+  'pair',
+  'shadow',
+  'ring',
+  'gobang',
+  'odd',
+  'scale',
+  'keypath',
+] as const;
 export type KelidType = (typeof KELID_TYPES)[number];
 
 /** What a challenge asks for: proof of work only, or a puzzle (and proof of work). */
@@ -41,6 +53,8 @@ export interface KelidSolution {
   readonly x?: number | undefined;
   readonly y?: number | undefined;
   readonly angle?: number | undefined;
+  /** Scale puzzle: multiplier applied to the piece sprite (e.g. 0.5..1.6). */
+  readonly scale?: number | undefined;
   readonly taps?: readonly { x: number; y: number }[] | undefined;
   /** Accessible non-visual challenge answer (only when `accessible: true`). */
   readonly text?: string | undefined;

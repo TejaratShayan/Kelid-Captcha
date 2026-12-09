@@ -55,6 +55,31 @@ export const ar: Messages = {
     stage: 'صورة الظل والأشكال',
     keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر؛ اضغط Enter أو المسافة على الشكل ثم على الظل. Backspace للتراجع.',
   },
+  ring: {
+    text: 'أدر الحلقة الداخلية حتى تتطابق خطوطها مع الصورة الخارجية. اسحبها أو استخدم الأزرار.',
+    handle: 'تدوير الحلقة الداخلية',
+  },
+  gobang: {
+    text: 'انقل القطعة المطابقة إلى المربع الفارغ لإكمال صف من ثلاثة أشكال متطابقة.',
+    stage: 'لوحة مربعات بالأشكال',
+    keys: 'استخدم مفاتيح الأسهم للتنقل بين المربعات وEnter أو المسافة لاختيار القطعة ثم المربع الفارغ.',
+  },
+  odd: {
+    text: 'اضغط على الشكل الوحيد المختلف عن بقية الأشكال.',
+    stage: 'صورة الأشكال',
+    keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر وEnter أو المسافة لاختيار الشكل المختلف.',
+  },
+  scale: {
+    text: 'غيّر حجم الشكل باستخدام شريط التمرير حتى يطابق الظل الداكن في المنتصف.',
+    handle: 'حجم الشكل',
+    smaller: 'أصغر',
+    bigger: 'أكبر',
+  },
+  keypath: {
+    text: 'اتبع المسار من المفتاح الذهبي إلى الدرع المتصل به؛ اسحب من المفتاح إلى الدرع أو اضغط عليهما.',
+    stage: 'صورة المسارات والمفتاح والدروع',
+    keys: 'استخدم مفاتيح الأسهم لتحريك المؤشر؛ اضغط Enter أو المسافة على المفتاح ثم على الدرع المتصل.',
+  },
   accessible: {
     toggle: 'صوتي / نصي',
     visual: 'لغز مرئي',
@@ -118,6 +143,31 @@ export const tr: Messages = {
     text: 'Koyu gölgeye uyan nesneyi üzerine sürükleyin veya önce nesneye sonra gölgeye dokunun.',
     stage: 'Gölge ve nesneler resmi',
     keys: 'Ok tuşlarıyla işaretçiyi hareket ettirin; önce nesnede sonra gölgede Enter/Boşluk basın. Backspace geri alır.',
+  },
+  ring: {
+    text: 'İç halkayı dış resimle tam hizalanana kadar döndürün. Sürükleyin veya düğmeleri kullanın.',
+    handle: 'İç halka döndürme',
+  },
+  gobang: {
+    text: 'Üç aynı şekli bir sırada tamamlamak için eşleşen parçayı boş kareye taşıyın.',
+    stage: 'Şekilli tahta',
+    keys: 'Kareler arasında ok tuşlarıyla gezinin; önce parçayı, sonra boş kareyi Enter/Boşluk ile seçin.',
+  },
+  odd: {
+    text: 'Diğer tüm şekillerden farklı olan tek şekle dokunun.',
+    stage: 'Şekilli resim',
+    keys: 'Ok tuşlarıyla işaretçiyi hareket ettirin ve farklı şekli Enter/Boşluk ile seçin.',
+  },
+  scale: {
+    text: 'Şekli ortadaki koyu gölgeye tam uyana kadar kaydırıcıyla boyutlandırın.',
+    handle: 'Şekil boyutu',
+    smaller: 'Küçült',
+    bigger: 'Büyüt',
+  },
+  keypath: {
+    text: 'Altın anahtardan diğer uçtaki kalkana giden yolu izleyin; sürükleyin veya ikisine dokunun.',
+    stage: 'Yollar, anahtar ve kalkanlar resmi',
+    keys: 'Ok tuşlarıyla hareket edin; önce altın anahtarda sonra bağlı kalkanda Enter/Boşluk basın.',
   },
   accessible: {
     toggle: 'Sesli / metin',
@@ -183,6 +233,31 @@ export const de: Messages = {
     stage: 'Bild mit Silhouette und Objekten',
     keys: 'Marker mit Pfeiltasten bewegen; Enter/Leertaste auf Objekt, dann auf Silhouette. Backspace macht rückgängig.',
   },
+  ring: {
+    text: 'Drehe den inneren Ring, bis die Linien exakt zum äußeren Bild passen.',
+    handle: 'Drehung des inneren Rings',
+  },
+  gobang: {
+    text: 'Bewege das passende Teil auf das freie Feld, um eine Reihe aus drei gleichen Formen zu bilden.',
+    stage: 'Rasterbrett mit Formen',
+    keys: 'Mit Pfeiltasten von Feld zu Feld bewegen, Enter/Leertaste auf dem Teil und dann auf dem freien Feld.',
+  },
+  odd: {
+    text: 'Tippe die eine Form an, die sich von allen anderen unterscheidet.',
+    stage: 'Bild mit Formen',
+    keys: 'Marker mit Pfeiltasten bewegen und die abweichende Form mit Enter/Leertaste wählen.',
+  },
+  scale: {
+    text: 'Passe die Größe der Form mit dem Regler an die dunkle Silhouette in der Mitte an.',
+    handle: 'Formgröße',
+    smaller: 'Kleiner',
+    bigger: 'Größer',
+  },
+  keypath: {
+    text: 'Folge dem Pfad vom goldenen Schlüssel zum verbundenen Schild; ziehe dorthin oder tippe beide an.',
+    stage: 'Bild mit Pfaden, Schlüssel und Schilden',
+    keys: 'Marker mit Pfeiltasten bewegen; Enter/Leertaste auf dem Schlüssel, dann auf dem verbundenen Schild.',
+  },
   accessible: {
     toggle: 'Audio / Text',
     visual: 'Bildrätsel',
@@ -246,6 +321,31 @@ export const fr: Messages = {
     text: 'Glissez l’objet correspondant sur la silhouette sombre, ou touchez d’abord l’objet puis la silhouette.',
     stage: 'Image avec silhouette et objets',
     keys: 'Déplacez le repère avec les flèches ; Entrée/Espace sur l’objet puis sur la silhouette. Retour arrière annule.',
+  },
+  ring: {
+    text: 'Faites tourner l’anneau intérieur jusqu’à l’aligner avec l’image extérieure.',
+    handle: 'Rotation de l’anneau intérieur',
+  },
+  gobang: {
+    text: 'Déplacez la pièce correspondante sur la case vide pour aligner trois formes identiques.',
+    stage: 'Grille de formes',
+    keys: 'Flèches pour naviguer case par case, Entrée/Espace sur la pièce puis sur la case vide.',
+  },
+  odd: {
+    text: 'Touchez l’unique forme différente de toutes les autres.',
+    stage: 'Image avec formes',
+    keys: 'Déplacez le repère avec les flèches et sélectionnez l’intrus avec Entrée ou Espace.',
+  },
+  scale: {
+    text: 'Redimensionnez la forme avec le curseur jusqu’à épouser la silhouette sombre au centre.',
+    handle: 'Taille de la forme',
+    smaller: 'Plus petit',
+    bigger: 'Plus grand',
+  },
+  keypath: {
+    text: 'Suivez le chemin de la clé dorée jusqu’au bouclier relié ; glissez ou touchez les deux.',
+    stage: 'Image avec chemins, clé et boucliers',
+    keys: 'Déplacez le repère avec les flèches ; Entrée/Espace sur la clé puis sur le bouclier relié.',
   },
   accessible: {
     toggle: 'Audio / texte',
@@ -311,6 +411,31 @@ export const es: Messages = {
     stage: 'Imagen con silueta y objetos',
     keys: 'Mueve el marcador con las flechas; pulsa Enter/Espacio en el objeto y luego en la silueta. Retroceso deshace.',
   },
+  ring: {
+    text: 'Gira el anillo interior hasta alinear sus bordes con la imagen exterior.',
+    handle: 'Rotación del anillo interior',
+  },
+  gobang: {
+    text: 'Mueve la pieza coincidente a la casilla vacía para completar tres formas iguales en línea.',
+    stage: 'Tablero con formas',
+    keys: 'Usa las flechas casilla a casilla; Enter/Espacio en la pieza y luego en la casilla vacía.',
+  },
+  odd: {
+    text: 'Toca la única forma que es diferente a todas las demás.',
+    stage: 'Imagen con formas',
+    keys: 'Mueve el marcador con las flechas y elige la forma distinta con Enter o Espacio.',
+  },
+  scale: {
+    text: 'Ajusta el tamaño de la forma con el control hasta que encaje con la silueta oscura central.',
+    handle: 'Tamaño de la forma',
+    smaller: 'Más pequeño',
+    bigger: 'Más grande',
+  },
+  keypath: {
+    text: 'Sigue el camino desde la llave dorada hasta el escudo conectado; arrastra o toca ambos.',
+    stage: 'Imagen con caminos, llave y escudos',
+    keys: 'Mueve el marcador con las flechas; Enter/Espacio en la llave y luego en el escudo conectado.',
+  },
   accessible: {
     toggle: 'Audio / texto',
     visual: 'Rompecabezas visual',
@@ -375,6 +500,31 @@ export const ru: Messages = {
     stage: 'Картинка с силуэтом и объектами',
     keys: 'Перемещайте курсор стрелками; Enter/Пробел на объекте, затем на силуэте. Backspace отменяет выбор.',
   },
+  ring: {
+    text: 'Поверните внутреннее кольцо так, чтобы линии совпали с внешним изображением.',
+    handle: 'Поворот внутреннего кольца',
+  },
+  gobang: {
+    text: 'Переместите подходящую фигуру на пустую клетку, чтобы собрать три одинаковые в ряд.',
+    stage: 'Игровое поле с фигурами',
+    keys: 'Перемещайтесь стрелками по клеткам; Enter/Пробел на фигуре, затем на пустой клетке.',
+  },
+  odd: {
+    text: 'Нажмите на единственную фигуру, которая отличается от остальных.',
+    stage: 'Картинка с фигурами',
+    keys: 'Перемещайте курсор стрелками и выберите лишнюю фигуру клавишей Enter или Пробел.',
+  },
+  scale: {
+    text: 'Измените размер фигуры ползунком, чтобы она точно совпала с тёмным силуэтом в центре.',
+    handle: 'Размер фигуры',
+    smaller: 'Меньше',
+    bigger: 'Больше',
+  },
+  keypath: {
+    text: 'Проследите путь от золотого ключа к связанному щиту; протяните или нажмите на оба.',
+    stage: 'Картинка с путями, ключом и щитами',
+    keys: 'Перемещайте курсор стрелками; Enter/Пробел на ключе, затем на связанном щите.',
+  },
   accessible: {
     toggle: 'Аудио / текст',
     visual: 'Визуальная задача',
@@ -438,6 +588,31 @@ export const zh: Messages = {
     text: '将与深色剪影匹配的物体拖到剪影上，或先点击物体再点击剪影。',
     stage: '剪影与物体图片',
     keys: '使用方向键移动光标，先在物体上按 Enter/空格，再在剪影上按 Enter/空格。Backspace 撤销。',
+  },
+  ring: {
+    text: '旋转内环，使其图案与外环图片无缝对齐。可拖动或点击按钮旋转。',
+    handle: '内环旋转',
+  },
+  gobang: {
+    text: '将相同的图形移动到空格中，使三个相同图形连成一线。',
+    stage: '棋盘图形',
+    keys: '使用方向键逐格移动，按 Enter/空格 先选中图形再选中空格。',
+  },
+  odd: {
+    text: '点击唯一与其他所有图形不同的那一个。',
+    stage: '图形图片',
+    keys: '使用方向键移动光标，按 Enter/空格 选出不同的图形。',
+  },
+  scale: {
+    text: '拖动滑块调整图形大小，使其与中间的深色剪影完全吻合。',
+    handle: '图形大小',
+    smaller: '缩小',
+    bigger: '放大',
+  },
+  keypath: {
+    text: '顺着曲线找到金色钥匙连接的盾牌；从钥匙拖到该盾牌，或依次点击两者。',
+    stage: '曲线路径、钥匙与盾牌图片',
+    keys: '使用方向键移动光标，先在金色钥匙上按 Enter/空格，再在相连盾牌上按 Enter/空格。',
   },
   accessible: {
     toggle: '语音 / 文本',

@@ -2,6 +2,7 @@ import { inflateSync } from 'node:zlib';
 import { KelidError } from '../src/types.js';
 import { describe, expect, it } from 'vitest';
 import { angleDistance, isPuzzleAnswerCorrect } from '../src/puzzle/answer-check.js';
+import { generateGobang } from '../src/puzzle/gobang.js';
 import {
   generateIcons,
   ICONS_STRIP,
@@ -9,10 +10,14 @@ import {
   legendLayout,
   registerPromptLocale,
 } from '../src/puzzle/icons.js';
+import { generateKeypath } from '../src/puzzle/keypath.js';
+import { generateOdd } from '../src/puzzle/odd.js';
 import { PuzzleGenerator } from '../src/puzzle/puzzle-generator.js';
 import { Rng } from '../src/puzzle/rng.js';
 import { generatePair, PAIR_OBJECTS } from '../src/puzzle/pair.js';
+import { generateRing } from '../src/puzzle/ring.js';
 import { generateRotate } from '../src/puzzle/rotate.js';
+import { generateScale } from '../src/puzzle/scale.js';
 import { generateShadow } from '../src/puzzle/shadow.js';
 import { generateSlider } from '../src/puzzle/slider.js';
 import { generateSwap, SWAP_COLUMNS, SWAP_ROWS } from '../src/puzzle/swap.js';
@@ -49,6 +54,11 @@ const generators = {
   swap: generateSwap,
   pair: generatePair,
   shadow: generateShadow,
+  ring: generateRing,
+  gobang: generateGobang,
+  odd: generateOdd,
+  scale: generateScale,
+  keypath: generateKeypath,
 } as const;
 
 describe.each(Object.entries(generators))('%s puzzle', (name, generate) => {

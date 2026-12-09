@@ -51,6 +51,42 @@ export type PuzzleAnswer =
       readonly toTolerance: number;
     }
   | {
+      readonly kind: 'ring';
+      /** Clockwise rotation (degrees) the inner ring was pre-rotated by. */
+      readonly shownAngle: number;
+      readonly tolerance: number;
+    }
+  | {
+      readonly kind: 'gobang';
+      readonly columns: number;
+      readonly rows: number;
+      readonly tileWidth: number;
+      readonly tileHeight: number;
+      /** Move the matching piece from `from` onto the empty winning slot `to`. */
+      readonly from: { readonly col: number; readonly row: number };
+      readonly to: { readonly col: number; readonly row: number };
+    }
+  | {
+      readonly kind: 'odd';
+      /** Centre of the single odd shape. */
+      readonly target: { readonly x: number; readonly y: number };
+      readonly tolerance: number;
+    }
+  | {
+      readonly kind: 'scale';
+      /** Target scale multiplier matching the dark silhouette. */
+      readonly targetScale: number;
+      readonly tolerance: number;
+    }
+  | {
+      readonly kind: 'keypath';
+      /** Centre of the golden key (`from`) and the connected target (`to`). */
+      readonly from: { readonly x: number; readonly y: number };
+      readonly to: { readonly x: number; readonly y: number };
+      readonly fromTolerance: number;
+      readonly toTolerance: number;
+    }
+  | {
       readonly kind: 'accessible';
       /** Normalized expected text answer. */
       readonly expected: string;

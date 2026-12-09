@@ -10,6 +10,11 @@ import { generateIcons } from '../packages/kelid/dist/puzzle/icons.js';
 import { generateSwap } from '../packages/kelid/dist/puzzle/swap.js';
 import { generatePair } from '../packages/kelid/dist/puzzle/pair.js';
 import { generateShadow } from '../packages/kelid/dist/puzzle/shadow.js';
+import { generateRing } from '../packages/kelid/dist/puzzle/ring.js';
+import { generateGobang } from '../packages/kelid/dist/puzzle/gobang.js';
+import { generateOdd } from '../packages/kelid/dist/puzzle/odd.js';
+import { generateScale } from '../packages/kelid/dist/puzzle/scale.js';
+import { generateKeypath } from '../packages/kelid/dist/puzzle/keypath.js';
 import { toDataUrl } from '../packages/kelid/dist/puzzle/png.js';
 import { deriveStyle } from '../packages/kelid/dist/puzzle/style.js';
 
@@ -19,7 +24,7 @@ rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
 const style = deriveStyle('kelid-github-pages-playground-v1');
-const PER_TYPE = 6;
+const PER_TYPE = 4;
 
 const generators = [
   ['slider', 'en', (rng) => generateSlider(rng)],
@@ -29,6 +34,11 @@ const generators = [
   ['swap', 'en', (rng) => generateSwap(rng)],
   ['pair', 'en', (rng) => generatePair(rng)],
   ['shadow', 'en', (rng) => generateShadow(rng)],
+  ['ring', 'en', (rng) => generateRing(rng)],
+  ['gobang', 'en', (rng) => generateGobang(rng)],
+  ['odd', 'en', (rng) => generateOdd(rng)],
+  ['scale', 'en', (rng) => generateScale(rng)],
+  ['keypath', 'en', (rng) => generateKeypath(rng)],
 ];
 
 const pool = [];

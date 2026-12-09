@@ -21,7 +21,9 @@ const KEY_STEP_BIG = 32;
 export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
   const { challenge, messages: m } = ctx;
   const { width, height } = challenge;
-  const count = challenge.count ?? 3;
+  const type = challenge.type as 'icons' | 'odd';
+  const count = challenge.count ?? (type === 'odd' ? 1 : 3);
+  const texts = m[type];
   let taps: { x: number; y: number }[] = [];
   let cursor = { x: width / 2, y: height / 2 };
   let focused = false;
@@ -35,7 +37,7 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
       class: 'stage',
       tabindex: 0,
       role: 'group',
-      'aria-label': m.icons.stage,
+      'aria-label': texts.stage,
       'data-testid': 'icons-stage',
     },
     picture(challenge, m.imageAlt),
@@ -52,10 +54,10 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
   );
   const element = el(
     'div',
-    { class: 'puzzle icons', 'data-testid': 'puzzle-icons' },
+    { class: `puzzle ${type}`, 'data-testid': `puzzle-${type}` },
     stage,
     el('div', { class: 'row' }, progress, undoButton),
-    el('p', { class: 'hint' }, m.icons.keys),
+    el('p', { class: 'hint' }, texts.keys),
   );
 
   function render(): void {
@@ -81,7 +83,7 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
     ctx.onChange(
       taps.length === count
         ? {
-            type: 'icons',
+            type,
             taps: taps.map((tap) => ({ ...tap })),
             input: usedPointer ? 'pointer' : 'keyboard',
             trace: recorder.snapshot(),
@@ -89,10 +91,17 @@ export function createIconsPuzzle(ctx: PuzzleContext): PuzzleView {
         : undefined,
     );
   const add = (x: number, y: number, now: number): void => {
-    if (disabled || taps.length >= count) return;
+    if (disabled) return;
     const tap = { x: round1(x), y: round1(y) };
-    taps = [...taps, tap];
-    recorder.add(tap.x, tap.y, now);
+    if (count === 1) {
+      taps = [tap];
+      recorder.reset();
+      recorder.add(tap.x, tap.y, now);
+    } else {
+      if (taps.length >= count) return;
+      taps = [...taps, tap];
+      recorder.add(tap.x, tap.y, now);
+    }
     render();
     publish();
   };

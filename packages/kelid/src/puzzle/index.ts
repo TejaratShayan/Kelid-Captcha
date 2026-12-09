@@ -7,12 +7,17 @@ export {
   type SceneFamily,
 } from './families.js';
 export { drawIcon, iconColor, type Icon } from './glyph.js';
+export { generateGobang } from './gobang.js';
 export {
   generateIcons,
   registerPromptLocale,
   type PromptLocale,
   type PromptSpec,
 } from './icons.js';
+export { generateKeypath } from './keypath.js';
+export { generateOdd } from './odd.js';
+export { generateRing } from './ring.js';
+export { generateScale } from './scale.js';
 export { registerPromptGlyphs } from './text.js';
 export type { PromptGlyph } from './prompt-glyphs.js';
 export { scatter, type Spot } from './layout.js';

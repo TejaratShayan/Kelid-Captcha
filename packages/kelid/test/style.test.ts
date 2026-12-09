@@ -16,6 +16,11 @@ import { generatePair } from '../src/puzzle/pair.js';
 import { generateShadow } from '../src/puzzle/shadow.js';
 import { generateSwap } from '../src/puzzle/swap.js';
 import { generateRotate } from '../src/puzzle/rotate.js';
+import { generateRing } from '../src/puzzle/ring.js';
+import { generateGobang } from '../src/puzzle/gobang.js';
+import { generateOdd } from '../src/puzzle/odd.js';
+import { generateScale } from '../src/puzzle/scale.js';
+import { generateKeypath } from '../src/puzzle/keypath.js';
 import { Rng } from '../src/puzzle/rng.js';
 import { SECRET } from './support.js';
 
@@ -120,6 +125,11 @@ describe('style secret', () => {
       generatePair,
       generateShadow,
       generateIcons,
+      generateRing,
+      generateGobang,
+      generateOdd,
+      generateScale,
+      generateKeypath,
     ];
     for (let i = 0; i < 6; i += 1) {
       const style = deriveStyle(`draw-${i}`);
@@ -129,7 +139,7 @@ describe('style secret', () => {
         expect(puzzle.image.length + (puzzle.piece?.length ?? 0)).toBeLessThan(80 * 1024);
       }
     }
-    expect(KELID_TYPES).toHaveLength(6);
+    expect(KELID_TYPES).toHaveLength(11);
   });
 
   it('changes the statistics of the pictures (mean colour differs between installations)', () => {

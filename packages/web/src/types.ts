@@ -2,7 +2,18 @@
  * Wire types of the Kelid server (they mirror `KelidChallenge` and `KelidSolution` of the `kelid`
  * package; this package has no dependency on it).
  */
-export type KelidType = 'slider' | 'rotate' | 'icons' | 'swap' | 'pair' | 'shadow';
+export type KelidType =
+  | 'slider'
+  | 'rotate'
+  | 'icons'
+  | 'swap'
+  | 'pair'
+  | 'shadow'
+  | 'ring'
+  | 'gobang'
+  | 'odd'
+  | 'scale'
+  | 'keypath';
 export type KelidLevel = 'pow' | 'captcha';
 
 export interface PowChallenge {
@@ -45,6 +56,7 @@ export interface PuzzleAnswer {
   readonly x?: number;
   readonly y?: number;
   readonly angle?: number;
+  readonly scale?: number;
   readonly taps?: readonly { x: number; y: number }[];
   readonly input: 'pointer' | 'keyboard';
   readonly trace: readonly TraceSample[];

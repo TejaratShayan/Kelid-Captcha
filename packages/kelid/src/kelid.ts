@@ -519,6 +519,11 @@ export function parseSolution(raw: unknown): KelidSolution | undefined {
     if (!finite(body.angle) || Math.abs(body.angle) > 720) return undefined;
     angle = body.angle;
   }
+  let scale: number | undefined;
+  if (body.scale !== undefined) {
+    if (!finite(body.scale) || body.scale < 0.2 || body.scale > 3) return undefined;
+    scale = body.scale;
+  }
   let type: KelidType | undefined;
   if (body.type !== undefined) {
     if (typeof body.type !== 'string' || !KELID_TYPES.includes(body.type as KelidType))
@@ -576,6 +581,7 @@ export function parseSolution(raw: unknown): KelidSolution | undefined {
     x,
     y,
     angle,
+    scale,
     taps,
     text,
     input,
