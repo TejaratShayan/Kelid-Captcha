@@ -15,3 +15,13 @@ Register them in your `AppModule`:
 })
 export class AppModule {}
 ```
+
+## Checkbox level
+
+`kelid.service.ts` enables the opt-in "I'm not a robot" level (`checkbox: true`). `POST /comments`
+in the controller is protected with `@KelidProtect({ action: 'comment', minLevel: 'checkbox' })`, and
+the challenge endpoint forwards the user agent (`userAgentOf(req)`) so a checkbox answered from
+another client is escalated. In the browser use `<kelid-captcha level="checkbox" action="comment">`
+and call `element.escalate()` when the server answers `{ error: 'challenge_required', level:
+'captcha' }` (a doubtful box is not a failure). Behind a proxy you control, pass
+`clientIp(req, { trustProxy: true })` and `trustProxy: true` in `@KelidProtect`.

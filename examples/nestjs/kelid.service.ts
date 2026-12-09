@@ -24,6 +24,8 @@ export class KelidService implements OnModuleDestroy {
       secret: process.env.KELID_SECRET ?? 'change-me-to-a-long-random-string',
       store,
       locale: 'en',
+      // Opt-in "I'm not a robot" level (see the README); doubtful boxes escalate to a puzzle.
+      checkbox: true,
       // Offload PNG drawing to worker_threads so NestJS request latency stays flat under load.
       generator: { workers: 2 },
     });

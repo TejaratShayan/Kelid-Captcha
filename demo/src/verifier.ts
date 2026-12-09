@@ -34,10 +34,14 @@ interface ActiveChallenge {
 
 export interface DemoVerdict {
   readonly ok: boolean;
-  readonly reason: 'ok' | 'expired' | 'wrong-answer' | 'bad-pow' | 'too-fast' | 'trace';
+  readonly reason:
+    'ok' | 'expired' | 'wrong-answer' | 'bad-pow' | 'too-fast' | 'trace' | 'escalate';
   readonly finding?: string;
   readonly solveMs: number;
 }
+
+/** A box activated sooner than this after it was shown is doubtful (the real default). */
+const CHECKBOX_MIN_ELAPSED_MS = 600;
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -70,6 +74,7 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
   let forcedType: KelidType | 'auto' = 'auto';
   let locale: 'en' | 'fa' = 'en';
   let powDifficulty = 50_000;
+  let simulateDoubtful = false;
 
   function pickPuzzle(avoid?: KelidType): PoolEntry {
     const wantedLocale = locale;
@@ -78,7 +83,11 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     );
     if (forcedType !== 'auto') {
       candidates = candidates.filter((entry) => entry.type === forcedType);
-    } else if (avoid !== undefined) {
+    } else {
+      // `scale` is opt-in on a real server (not in DEFAULT_KELID_TYPES): not in the random rotation.
+      candidates = candidates.filter((entry) => entry.type !== 'scale');
+    }
+    if (forcedType === 'auto' && avoid !== undefined) {
       const filtered = candidates.filter((entry) => entry.type !== avoid);
       if (filtered.length > 0) candidates = filtered;
     }
@@ -94,7 +103,8 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     avoid?: KelidType;
     accessible?: boolean;
   }): Promise<KelidChallenge> {
-    const level: KelidLevel = body.level === 'pow' ? 'pow' : 'captcha';
+    const level: KelidLevel =
+      body.level === 'pow' ? 'pow' : body.level === 'checkbox' ? 'checkbox' : 'captcha';
     const id = randomHex(16);
     const issuedAtMs = Date.now();
     const ttlSeconds = 120;
@@ -110,7 +120,7 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
       signature: randomHex(32),
     };
 
-    if (level === 'pow') {
+    if (level === 'pow' || level === 'checkbox') {
       active.set(id, { level, issuedAtMs, expiresAtMs, pow });
       return {
         id,
@@ -172,6 +182,25 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     const expected = await sha256Hex(`${stored.pow.salt}${solution.powNumber}`);
     if (expected !== stored.pow.challenge) {
       return { ok: false, reason: 'bad-pow', solveMs };
+    }
+    if (stored.level === 'checkbox') {
+      // Simplified replica of the server rules: the real one also weighs the pointer approach,
+      // the network prefix and user agent, and the risk score (see the README).
+      const box = solution.box;
+      const click = solution.click;
+      const sane =
+        solution.type === 'checkbox' &&
+        box !== undefined &&
+        click !== undefined &&
+        click.x >= 0 &&
+        click.y >= 0 &&
+        click.x <= box.width &&
+        click.y <= box.height;
+      if (!sane) return { ok: false, reason: 'wrong-answer', solveMs };
+      if (simulateDoubtful || (solution.elapsedMs ?? 0) < CHECKBOX_MIN_ELAPSED_MS) {
+        return { ok: false, reason: 'escalate', solveMs };
+      }
+      return { ok: true, reason: 'ok', solveMs };
     }
     if (stored.level === 'pow' || stored.answer === undefined) {
       return { ok: true, reason: 'ok', solveMs };
@@ -252,6 +281,9 @@ export function createDemoServer(pool: readonly PoolEntry[]) {
     },
     setLocale(next: 'en' | 'fa') {
       locale = next;
+    },
+    setSimulateDoubtful(next: boolean) {
+      simulateDoubtful = next;
     },
     setPowDifficulty(next: number) {
       powDifficulty = next;

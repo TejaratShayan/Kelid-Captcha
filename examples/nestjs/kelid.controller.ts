@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { clientIp, handleChallengeRequest, type ClientSignals } from 'kelid';
+import { clientIp, handleChallengeRequest, userAgentOf, type ClientSignals } from 'kelid';
 import { KelidGuard, KelidProtect } from './kelid.guard.js';
 import { KelidService } from './kelid.service.js';
 
@@ -25,8 +25,8 @@ export class KelidController {
     const result = await handleChallengeRequest(
       this.kelidService.gate,
       body,
-      { ip: clientIp(req) },
-      { actions: ['login', 'send-sms'] },
+      { ip: clientIp(req), userAgent: userAgentOf(req) },
+      { actions: ['login', 'comment', 'send-sms'] },
     );
     for (const [key, value] of Object.entries(result.headers)) res.setHeader(key, value);
     res.status(result.status).json(result.body);
@@ -50,6 +50,17 @@ export class KelidController {
       ok ? 'success' : 'failure',
     );
     return { ok };
+  }
+
+  /**
+   * Everybody gets at least the "I'm not a robot" box. A doubtful box is answered with
+   * `{ error: 'challenge_required', level: 'captcha' }`: the browser calls `element.escalate()`.
+   */
+  @Post('comments')
+  @UseGuards(KelidGuard)
+  @KelidProtect({ action: 'comment', minLevel: 'checkbox' })
+  comment() {
+    return { posted: true };
   }
 
   /** Costly action: always requires a puzzle (one solved puzzle covers 3 sends via clearance). */

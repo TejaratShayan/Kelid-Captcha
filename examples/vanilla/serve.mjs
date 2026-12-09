@@ -11,7 +11,12 @@ import {
 } from '../../packages/kelid/dist/index.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const kelid = createKelid({ secret: 'change-me-to-a-long-random-string', store: memoryStore() });
+// `checkbox: true` adds the "I'm not a robot" level (proof of work plus a click the server checks).
+const kelid = createKelid({
+  secret: 'change-me-to-a-long-random-string',
+  store: memoryStore(),
+  checkbox: true,
+});
 
 async function readJson(request, limit = 64 * 1024) {
   const chunks = [];
@@ -37,6 +42,7 @@ createServer(async (request, response) => {
       // Rate limit this endpoint in a real application (see the README).
       const result = await handleChallengeRequest(kelid, await readJson(request), {
         ip: request.socket.remoteAddress ?? 'unknown',
+        userAgent: request.headers['user-agent'],
       });
       return send(response, result.status, result.body);
     }
@@ -46,12 +52,14 @@ createServer(async (request, response) => {
       const verdict = await kelid.verify(body.kelid, {
         action: 'contact',
         bindTo: `dev:${body.deviceId}`,
+        required: 'checkbox', // a solved puzzle satisfies a checkbox requirement too
       });
-      return send(
-        response,
-        verdict.ok ? 200 : 403,
-        verdict.ok ? { ok: true } : { ok: false, reason: verdict.reason },
-      );
+      if (verdict.ok) return send(response, 200, { ok: true });
+      // A doubtful box is not a failure: ask for a puzzle in the same widget (client: escalate()).
+      if (verdict.reason === 'escalate') {
+        return send(response, 403, { ok: false, error: 'challenge_required', level: 'captcha' });
+      }
+      return send(response, 403, { ok: false, reason: verdict.reason });
     }
     if (request.url === '/kelid.min.js') {
       return send(

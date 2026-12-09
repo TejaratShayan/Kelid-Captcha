@@ -202,6 +202,18 @@
         width: 100%;
         max-width: 100%;
       }
+      .option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .option input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+      }
       .note {
         font-size: 12px;
         color: var(--muted);
@@ -265,8 +277,16 @@
           <button class="btn" data-type="ring" type="button">ring</button>
           <button class="btn" data-type="gobang" type="button">gobang</button>
           <button class="btn" data-type="odd" type="button">odd</button>
-          <button class="btn" data-type="scale" type="button">scale</button>
+          <button
+            class="btn"
+            data-type="scale"
+            type="button"
+            title="Opt-in: not in the default rotation"
+          >
+            scale (opt-in)
+          </button>
           <button class="btn" data-type="keypath" type="button">keypath</button>
+          <button class="btn" data-level="checkbox" type="button">checkbox</button>
           <button class="btn" data-level="pow" type="button">pow only</button>
         </div>
 
@@ -279,6 +299,20 @@
           accessible
           manual
         ></kelid-captcha>
+
+        <div id="checkbox-help" hidden>
+          <p class="note" style="margin-bottom: 10px">
+            <strong>Checkbox level (opt-in).</strong> The box proves little by itself: it adds a
+            proof-of-work cost and a server-checked click (how it was reached, how long it was on
+            screen). It does not prove a human. When anything looks doubtful, for example a click
+            under 600 ms or a risky device, the server does not fail you: the same widget turns into
+            a puzzle. Use it to spare ordinary visitors a puzzle, not to guard a costly action.
+          </p>
+          <label class="option">
+            <input id="sim-doubtful" type="checkbox" />
+            Simulate a doubtful answer (the server asks for a puzzle)
+          </label>
+        </div>
 
         <p class="note">
           Runs 100% locally in your browser using the real <code>@kelid/web</code> component, real
@@ -337,6 +371,8 @@
       const toggleTheme = document.getElementById('toggle-theme');
       const localeSelect = document.getElementById('locale-select');
       const typePills = document.getElementById('type-pills');
+      const checkboxHelp = document.getElementById('checkbox-help');
+      const simDoubtful = document.getElementById('sim-doubtful');
 
       const pool = await fetch('./puzzles.json').then((r) => r.json());
       const server = createDemoServer(pool);
@@ -354,7 +390,8 @@
 
       async function loadFresh() {
         clearMetrics();
-        await captcha.load();
+        // reset() (no reason) also ends an escalation to a puzzle that a doubtful checkbox started.
+        await captcha.reset();
         mType.textContent = captcha.challenge?.type ?? captcha.challenge?.level ?? '—';
       }
 
@@ -377,6 +414,15 @@
         ];
         mBot.textContent = flags.join(' · ');
 
+        if (result.reason === 'escalate') {
+          // Not a failure: a doubtful checkbox is answered with a puzzle in the same widget.
+          verdictEl.className = 'verdict';
+          verdictEl.textContent =
+            'Doubtful answer: the server asks for a puzzle instead of failing you (challenge_required, level captcha).';
+          jsonOut.textContent = JSON.stringify({ verdict: result, solution }, null, 2);
+          void captcha.escalate();
+          return;
+        }
         if (result.ok) {
           verdictEl.className = 'verdict ok';
           verdictEl.textContent = `✓ Verified by server (200 OK) — challenge consumed atomically.`;
@@ -418,8 +464,9 @@
         if (!btn) return;
         for (const b of typePills.querySelectorAll('button')) b.classList.remove('active');
         btn.classList.add('active');
-        if (btn.dataset.level === 'pow') {
-          captcha.setAttribute('level', 'pow');
+        checkboxHelp.hidden = btn.dataset.level !== 'checkbox';
+        if (btn.dataset.level === 'pow' || btn.dataset.level === 'checkbox') {
+          captcha.setAttribute('level', btn.dataset.level);
           server.setForcedType('auto');
         } else {
           captcha.setAttribute('level', 'captcha');
@@ -427,6 +474,8 @@
         }
         void loadFresh();
       });
+
+      simDoubtful.addEventListener('change', () => server.setSimulateDoubtful(simDoubtful.checked));
 
       document.getElementById('btn-reset').addEventListener('click', () => void loadFresh());
 

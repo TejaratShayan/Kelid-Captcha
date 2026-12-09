@@ -28,6 +28,9 @@
       kelid-captcha {
         margin: 12px 0;
       }
+      [hidden] {
+        display: none !important;
+      }
       pre {
         background: #f4f5f7;
         padding: 8px;
@@ -40,7 +43,7 @@
     <h1>Sign in</h1>
     <p>
       User <code>alice</code>, password <code>correct horse</code>. A wrong password a few times
-      asks for a puzzle.
+      asks for a box or a puzzle. "Post a comment" always asks at least for the box.
     </p>
     <form id="form">
       <label>User <input name="user" value="alice" autocomplete="username" /></label>
@@ -55,8 +58,10 @@
         manual
         hidden
       ></kelid-captcha>
+      <button id="otp" type="button" hidden>Cannot solve it? Use the code 000000 instead</button>
       <button type="submit">Sign in</button>
     </form>
+    <button id="comment" type="button">Post a comment (checkbox)</button>
     <button id="sms" type="button">Send an SMS (always needs a puzzle)</button>
     <pre id="log"></pre>
 
@@ -66,7 +71,7 @@
       const log = document.getElementById('log');
       let pending = null; // the request to repeat once the puzzle is solved
 
-      async function call(path, body) {
+      async function call(path, body, action = path.slice(1)) {
         const response = await fetch(path, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -75,11 +80,22 @@
         const json = await response.json().catch(() => ({}));
         log.textContent = `${path} -> ${response.status}\n${JSON.stringify(json, null, 2)}`;
         if (response.status === 403 && json.error === 'challenge_required') {
-          pending = () => call(path, body);
+          pending = () => call(path, body, action);
           captcha.hidden = false;
+          otp.hidden = path !== '/login';
+          if (captcha.challenge?.level === 'checkbox' && json.level === 'captcha' && !json.reason) {
+            // A doubtful checkbox: the server wants a puzzle. Same element, now a puzzle.
+            await captcha.escalate();
+            return json;
+          }
+          // The server names the level (pow, checkbox or captcha) and this action is the one asked
+          // for. Changing an attribute of a loaded widget loads a fresh challenge by itself.
+          captcha.setAttribute('action', json.action ?? action);
+          captcha.setAttribute('level', json.level);
           // reason: 'invalid' (wrong answer) or 'expired' (never judged) selects the note.
-          if (json.reason) await captcha.reset(json.reason);
-          else await captcha.load();
+          await captcha.reset(json.reason);
+        } else {
+          pending = null;
         }
         return json;
       }
@@ -94,7 +110,20 @@
         const data = Object.fromEntries(new FormData(form));
         call('/login', data);
       });
+      document.getElementById('comment').addEventListener('click', () => call('/comment', {}));
       document.getElementById('sms').addEventListener('click', () => call('/send-sms', {}));
+      // The out-of-band route: only the server decides whether the code is right.
+      const otp = document.getElementById('otp');
+      otp.addEventListener('click', async () => {
+        const { user } = Object.fromEntries(new FormData(form));
+        const response = await fetch('/login/otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user, code: '000000', kelidSignals: captcha.signals }),
+        });
+        log.textContent = `/login/otp -> ${response.status}`;
+        if (response.ok) pending?.();
+      });
     </script>
   </body>
 </html>

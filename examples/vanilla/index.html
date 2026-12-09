@@ -38,6 +38,7 @@
       id="captcha"
       endpoint="/kelid/challenge"
       action="contact"
+      level="checkbox"
       theme="auto"
     ></kelid-captcha>
     <button id="send" disabled>Send</button>
@@ -65,7 +66,13 @@
         const result = await response.json();
         log.textContent = JSON.stringify(result);
         send.disabled = true;
-        // The solution is single use: ask for a fresh puzzle, with the matching note on failure.
+        if (result.error === 'challenge_required') {
+          // The box looked doubtful: the same widget turns into a puzzle. Solve it, then send again.
+          await captcha.escalate();
+          return;
+        }
+        // The solution is single use: ask for a fresh challenge (the box again after a puzzle),
+        // with the matching note on failure.
         await captcha.reset(result.ok ? undefined : result.reason);
       });
 
