@@ -2,7 +2,13 @@ import { inflateSync } from 'node:zlib';
 import { KelidError } from '../src/types.js';
 import { describe, expect, it } from 'vitest';
 import { angleDistance, isPuzzleAnswerCorrect } from '../src/puzzle/answer-check.js';
-import { generateIcons, ICONS_STRIP, ICONS_WIDTH, legendLayout } from '../src/puzzle/icons.js';
+import {
+  generateIcons,
+  ICONS_STRIP,
+  ICONS_WIDTH,
+  legendLayout,
+  registerPromptLocale,
+} from '../src/puzzle/icons.js';
 import { PuzzleGenerator } from '../src/puzzle/puzzle-generator.js';
 import { Rng } from '../src/puzzle/rng.js';
 import { generatePair, PAIR_OBJECTS } from '../src/puzzle/pair.js';
@@ -211,6 +217,18 @@ describe('icons', () => {
     expect(check(exact.slice(0, -1))).toBe(false);
     expect(check([...exact, exact[0] as { x: number; y: number }])).toBe(false);
   });
+
+  it('supports custom server prompt locales and falls back cleanly for unknown locales', () => {
+    registerPromptLocale('custom-rtl', {
+      text: 'به ترتیب لمس کنید',
+      digits: ['۱', '۲', '۳', '۴'],
+      rtl: true,
+    });
+    const custom = generateIcons(new Rng(), 'custom-rtl');
+    expect(custom.type).toBe('icons');
+    const fallback = generateIcons(new Rng(), 'de');
+    expect(fallback.type).toBe('icons');
+  });
 });
 
 const sol = (taps: { x: number; y: number }[]) => ({ id: 'x'.repeat(8), powNumber: 0, taps });
@@ -319,5 +337,31 @@ describe('PuzzleGenerator', () => {
     for (const type of ['slider', 'rotate', 'icons', 'swap', 'pair', 'shadow'] as const) {
       await expect(generator.generate(type)).resolves.toMatchObject({ type });
     }
+    await generator.close();
+  });
+
+  it('supports custom background painters and per-type custom renderers', async () => {
+    let customPainterCalls = 0;
+    const solidPainter = (raster: Raster) => {
+      customPainterCalls += 1;
+      raster.fill([18, 34, 56]);
+    };
+    let customRendererCalls = 0;
+    const generator = new PuzzleGenerator({
+      painters: [solidPainter],
+      replacePainters: true,
+      renderers: {
+        rotate: (rng) => {
+          customRendererCalls += 1;
+          return generateRotate(rng);
+        },
+      },
+    });
+    await generator.generate('slider');
+    expect(customPainterCalls).toBe(1);
+    const rotated = await generator.generate('rotate');
+    expect(rotated.type).toBe('rotate');
+    expect(customRendererCalls).toBe(1);
+    await generator.close();
   });
 });

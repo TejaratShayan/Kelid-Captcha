@@ -19,6 +19,10 @@ export {
   resolveMessages,
   detectLocale,
   format,
+  localeDirection,
+  registerLocale,
+  supportedLocales,
+  type BuiltInLocale,
   type Locale,
   type Messages,
   type MessageOverrides,
@@ -29,7 +33,7 @@ export type * from './types.js';
 export interface KelidCaptchaAttributes {
   endpoint?: string;
   action?: string;
-  locale?: 'fa' | 'en';
+  locale?: 'fa' | 'en' | 'ar' | 'tr' | 'de' | 'fr' | 'es' | 'ru' | 'zh' | (string & {});
   theme?: 'light' | 'dark' | 'auto';
   level?: 'captcha' | 'pow';
   field?: string;

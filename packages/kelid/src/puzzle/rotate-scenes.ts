@@ -280,4 +280,80 @@ export const town: UprightScene = (scene, rng) => {
   scene.addClouds(rng, 10, 18);
 };
 
-export const UPRIGHT_SCENES: readonly UprightScene[] = [seaside, desert, town];
+/** Snow-capped alpine peaks over a lake, a pine shore and birds in the sky. */
+export const alpine: UprightScene = (scene, rng) => {
+  const { width, height } = scene;
+  const hue = rng.between(190, 235);
+  const [top, bottom] = skyColors(rng, hue);
+  const horizon = height * rng.between(0.56, 0.64);
+  fillRows(scene, 0, horizon, (t) => mix(top, bottom, t));
+  disc(
+    scene,
+    rng.between(50, width - 50),
+    rng.between(32, horizon * 0.48),
+    rng.between(14, 22),
+    [255, 240, 180],
+    0.95,
+  );
+  // Snow-capped peaks standing upright on the horizon.
+  const peakColor = hsl(hue + 10, 0.28, 0.34);
+  for (let i = 0; i < 3; i += 1) {
+    const cx = width * (0.2 + i * 0.3) + rng.between(-18, 18);
+    const span = rng.between(65, 92);
+    const tipY = horizon - rng.between(68, 106);
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: cx - span, y: horizon + 2 },
+          { x: cx, y: tipY },
+          { x: cx + span, y: horizon + 2 },
+        ],
+      ],
+      darker(peakColor, i * 0.08),
+    );
+    const capY = tipY + (horizon - tipY) * 0.36;
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: cx - span * 0.36, y: capY },
+          { x: cx, y: tipY },
+          { x: cx + span * 0.36, y: capY },
+        ],
+      ],
+      [244, 248, 252],
+    );
+  }
+  // Lake below the mountains.
+  const waterColor = hsl(hue, 0.5, 0.34);
+  fillRows(scene, horizon, height, (t) => mix(waterColor, darker(waterColor, 0.45), t));
+  for (let i = 0; i < 12; i += 1) {
+    const y = horizon + 6 + rng.between(0, height - horizon - 12);
+    const x = rng.between(10, width - 50);
+    drawLine(scene, { x, y }, { x: x + rng.between(20, 46), y }, 1.4, WHITE, 0.25);
+  }
+  // Foreground shore and upright pines.
+  const shoreY = height * 0.82;
+  rect(scene, 0, shoreY, width, height - shoreY, hsl(115, 0.4, 0.24));
+  for (let i = 0; i < 4; i += 1) {
+    const tx = rng.between(34, width - 34);
+    const base = rng.between(shoreY + 8, height - 10);
+    const h = rng.between(32, 48);
+    rect(scene, tx - 2.5, base - h * 0.25, 5, h * 0.25, [76, 52, 34]);
+    drawPolygons(
+      scene,
+      [
+        [
+          { x: tx - h * 0.32, y: base - h * 0.2 },
+          { x: tx + h * 0.32, y: base - h * 0.2 },
+          { x: tx, y: base - h },
+        ],
+      ],
+      [28, 92, 54],
+    );
+  }
+  scene.addClouds(rng, 10, 18);
+};
+
+export const UPRIGHT_SCENES: readonly UprightScene[] = [seaside, desert, town, alpine];

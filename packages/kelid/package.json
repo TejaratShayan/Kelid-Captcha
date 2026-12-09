@@ -33,6 +33,10 @@
       "types": "./dist/http/index.d.ts",
       "import": "./dist/http/index.js"
     },
+    "./puzzle": {
+      "types": "./dist/puzzle/index.d.ts",
+      "import": "./dist/puzzle/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -4,7 +4,8 @@ import { drawLine, drawPolygons, paintBackground } from './scene.js';
 import { type Icon, drawIcon, iconColor } from './glyph.js';
 import { ICON_KINDS } from './shapes.js';
 import { allowedGlyphs } from './style.js';
-import { layoutText } from './text.js';
+import type { PromptGlyph } from './prompt-glyphs.js';
+import { layoutText, registerPromptGlyphs } from './text.js';
 import type { Rng } from './rng.js';
 import type { GeneratedPuzzle } from './types.js';
 
@@ -14,13 +15,44 @@ export const ICONS_HEIGHT = 210;
 export const ICONS_STRIP = 46;
 /** Accepted distance between a tap and the icon centre, in image pixels. */
 export const ICONS_TOLERANCE = 17;
-/** The prompt rendered into the image (Persian: "touch in order"). */
-const PROMPTS = {
-  fa: { text: 'به ترتیب لمس کنید', digits: ['۱', '۲', '۳', '۴'] },
-  en: { text: 'Tap in order', digits: ['1', '2', '3', '4'] },
-} as const;
-/** Language of the prompt that is drawn into the picture. */
-export type PromptLocale = keyof typeof PROMPTS;
+export interface PromptSpec {
+  readonly text: string;
+  readonly digits: readonly [string, string, string, string];
+  readonly rtl?: boolean;
+  /** Optional extra glyph outlines (Unicode code point -> glyph) needed by `text` / `digits`. */
+  readonly glyphs?: Readonly<Record<number, PromptGlyph>>;
+}
+
+/** Built-in prompts rendered into the `icons` image. */
+const PROMPTS: Record<'fa' | 'en', PromptSpec> = {
+  fa: { text: 'به ترتیب لمس کنید', digits: ['۱', '۲', '۳', '۴'], rtl: true },
+  en: { text: 'Tap in order', digits: ['1', '2', '3', '4'], rtl: false },
+};
+const CUSTOM_PROMPTS = new Map<string, PromptSpec>();
+
+/** Language of the prompt drawn into the `icons` picture (`en`, `fa`, or any registered locale). */
+export type PromptLocale = 'en' | 'fa' | (string & {});
+
+/**
+ * Registers a custom server-side prompt for the `icons` puzzle (optionally with extra glyph
+ * outlines). Unknown locales fall back to `en`.
+ */
+export function registerPromptLocale(code: string, spec: PromptSpec): void {
+  const key = code.trim().toLowerCase();
+  if (key === '') return;
+  if (spec.glyphs !== undefined) registerPromptGlyphs(spec.glyphs);
+  CUSTOM_PROMPTS.set(key, spec);
+}
+
+function resolvePrompt(locale: PromptLocale): PromptSpec {
+  const key = locale.trim().toLowerCase();
+  const primary = key.split('-')[0] ?? key;
+  return (
+    CUSTOM_PROMPTS.get(key) ??
+    CUSTOM_PROMPTS.get(primary) ??
+    (primary === 'fa' ? PROMPTS.fa : PROMPTS.en)
+  );
+}
 
 /** Warp used on the prompt text: smooth, small, different every time. */
 function textWarp(rng: Rng): (x: number, y: number) => Point {
@@ -58,7 +90,7 @@ export function legendLayout(
   count: number,
   textWidth: (fontSize: number) => number,
 ): { fontSize: number; textLeft: number; items: LegendItem[] } {
-  const rtl = locale === 'fa';
+  const rtl = resolvePrompt(locale).rtl === true;
   const room = ICONS_WIDTH - 2 * LEGEND_MARGIN - LEGEND_TEXT_GAP - count * LEGEND_ITEM;
   let fontSize = 19;
   while (fontSize > 14 && textWidth(fontSize) + (count - 1) * LEGEND_MIN_GAP > room) {
@@ -93,7 +125,7 @@ export function legendLayout(
  * never depends on colour alone.
  */
 export function generateIcons(rng: Rng, locale: PromptLocale = 'fa'): GeneratedPuzzle {
-  const { text: PROMPT, digits: DIGITS } = PROMPTS[locale];
+  const { text: PROMPT, digits: DIGITS } = resolvePrompt(locale);
   const image = new Raster(ICONS_WIDTH, ICONS_HEIGHT);
   paintBackground(image, rng);
   // The prompt strip: a calm light panel.

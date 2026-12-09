@@ -3,7 +3,8 @@ import { checkPow, POW_ALGORITHM, powDigest } from './pow.js';
 import { isPuzzleAnswerCorrect } from './puzzle/answer-check.js';
 import type { PromptLocale } from './puzzle/icons.js';
 import { toDataUrl } from './puzzle/png.js';
-import { PuzzleGenerator } from './puzzle/puzzle-generator.js';
+import type { Painter } from './puzzle/families.js';
+import { PuzzleGenerator, type PuzzleRenderer } from './puzzle/puzzle-generator.js';
 import { defaultStyleSecret, deriveStyle, type StyleProfile } from './puzzle/style.js';
 import { checkTrace, TRACE_LIMITS, type TraceLimits } from './puzzle/trace-check.js';
 import type { GeneratedPuzzle, PuzzleAnswer } from './puzzle/types.js';
@@ -65,8 +66,19 @@ export interface KelidOptions {
   readonly trace?: false | { readonly limits?: Partial<TraceLimits> };
   /** An answer sooner than this after issue is a script. Default 800. */
   readonly minSolveMs?: number;
-  /** Puzzle drawing is CPU work: how many at once and how many may wait (more are refused as `busy`). */
-  readonly generator?: { readonly concurrency?: number; readonly maxPending?: number };
+  /**
+   * Puzzle drawing options: concurrency, queue limit, optional `worker_threads` pool, and easy
+   * visual overrides (`styleOverrides`, custom `painters`, or per-type custom `renderers`).
+   */
+  readonly generator?: {
+    readonly concurrency?: number;
+    readonly maxPending?: number;
+    readonly workers?: number;
+    readonly styleOverrides?: Partial<StyleProfile>;
+    readonly painters?: readonly Painter[];
+    readonly replacePainters?: boolean;
+    readonly renderers?: Partial<Record<KelidType, PuzzleRenderer>>;
+  };
   /** Clock in milliseconds (tests). */
   readonly clock?: () => number;
   /** Observability hook; exceptions in it are swallowed. */
@@ -110,6 +122,8 @@ export interface Kelid {
   readonly powEnabled: boolean;
   /** The look of this installation (see `deriveStyle`). */
   readonly style: StyleProfile;
+  /** Releases any background puzzle worker threads (optional cleanup on shutdown). */
+  close(): Promise<void>;
 }
 
 /** What is kept per challenge. The answer is protected by `puzzleMac` against store tampering. */
@@ -146,10 +160,35 @@ export function createKelid(options: KelidOptions): Kelid {
   }
   const traceLimits: TraceLimits | undefined =
     options.trace === false ? undefined : { ...TRACE_LIMITS, ...options.trace?.limits };
-  const style = deriveStyle(options.styleSecret ?? defaultStyleSecret(secret.toString('utf8')));
+  const derivedStyle = deriveStyle(
+    options.styleSecret ?? defaultStyleSecret(secret.toString('utf8')),
+  );
+  const style: StyleProfile =
+    options.generator?.styleOverrides !== undefined
+      ? {
+          ...derivedStyle,
+          ...options.generator.styleOverrides,
+          familyWeights: {
+            ...derivedStyle.familyWeights,
+            ...options.generator.styleOverrides.familyWeights,
+          },
+          glyphShadow: {
+            ...derivedStyle.glyphShadow,
+            ...options.generator.styleOverrides.glyphShadow,
+          },
+        }
+      : derivedStyle;
   const generator = new PuzzleGenerator({
-    concurrency: options.generator?.concurrency ?? 1,
+    ...(options.generator?.concurrency !== undefined && {
+      concurrency: options.generator.concurrency,
+    }),
     maxPending: options.generator?.maxPending ?? 24,
+    ...(options.generator?.workers !== undefined && { workers: options.generator.workers }),
+    ...(options.generator?.painters !== undefined && { painters: options.generator.painters }),
+    ...(options.generator?.replacePainters !== undefined && {
+      replacePainters: options.generator.replacePainters,
+    }),
+    ...(options.generator?.renderers !== undefined && { renderers: options.generator.renderers }),
     style,
     locale: options.locale ?? 'en',
   });
@@ -352,7 +391,14 @@ export function createKelid(options: KelidOptions): Kelid {
     };
   }
 
-  return { challenge, verify, ttlSeconds: ttl, powEnabled: powMax !== undefined, style };
+  return {
+    challenge,
+    verify,
+    ttlSeconds: ttl,
+    powEnabled: powMax !== undefined,
+    style,
+    close: () => generator.close(),
+  };
 }
 
 const finite = (value: unknown): value is number =>

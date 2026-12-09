@@ -30,11 +30,26 @@ export function paintBackground(
   raster: Raster,
   rng: Rng,
   families: readonly SceneFamily[] = SCENE_FAMILIES,
-): SceneFamily {
+): SceneFamily | 'custom' {
   const palette = randomPalette(rng, 7);
-  const { style } = rng;
-  const family = rng.weighted(families, (candidate) => style.familyWeights[candidate]);
-  PAINTERS[family](raster, rng, palette);
+  const { style, customPainters } = rng;
+  const extras = customPainters?.painters;
+  let family: SceneFamily | 'custom';
+  if (extras !== undefined && extras.length > 0 && customPainters?.replacePainters === true) {
+    rng.pick(extras)(raster, rng, palette);
+    family = 'custom';
+  } else if (
+    extras !== undefined &&
+    extras.length > 0 &&
+    rng.chance(extras.length / (families.length + extras.length))
+  ) {
+    rng.pick(extras)(raster, rng, palette);
+    family = 'custom';
+  } else {
+    const picked = rng.weighted(families, (candidate) => style.familyWeights[candidate] ?? 1);
+    PAINTERS[picked](raster, rng, palette);
+    family = picked;
+  }
   raster.addClouds(rng, rng.range(style.cloudAmplitude), rng.range(style.cloudCell));
   const lines = rng.int(style.lineCount[0], style.lineCount[1]);
   for (let index = 0; index < lines; index += 1) {

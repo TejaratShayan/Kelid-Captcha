@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
   <img src="https://img.shields.io/badge/%40kelid%2Fweb-~43%20KB-2457d6?style=flat-square" alt="@kelid/web bundle size ~43 KB" />
-  <img src="https://img.shields.io/badge/i18n-EN%20%7C%20FA%20(RTL)-5b6372?style=flat-square" alt="English and Persian RTL" />
+  <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
 
 ![Kelid widget showcase — Light theme slider, Dark theme rotate, and Persian RTL icons](docs/images/showcase.png)
@@ -48,7 +48,11 @@ scoring** that decide when a user has to solve anything at all.
 packages/kelid     the server library          npm: kelid
 packages/web       the <kelid-captcha> element npm: @kelid/web
 examples/express   Express server + page
+examples/nestjs    NestJS service, guard & controller
+examples/hono      Hono / Next.js App Router (Web Standard Fetch API)
+examples/react     React + TypeScript wrapper component
 examples/vanilla   node:http server + plain HTML
+demo/              Interactive GitHub Pages playground
 ```
 
 ## Contents
@@ -169,6 +173,37 @@ samples (their data no longer matches your distribution) and costs you nothing a
 from your site will still work. Pair it with the motion check, proof of work, rate limiting and risk
 scoring. Keep the style secret private, and rotate it (set a new `styleSecret`) if you suspect leakage;
 rotating changes only the look.
+
+### Customising or overriding puzzle generation (`kelid/puzzle`)
+
+Projects can easily customise puzzle visuals, inject branded background scenes, offload drawing to `worker_threads`, or replace any puzzle type's renderer while keeping Kelid's PoW, motion check, single-use store, and risk engine intact:
+
+```js
+import { createKelid, memoryStore } from 'kelid';
+import { drawPolygons, encodeIndexedPng, Raster, snapToPalette } from 'kelid/puzzle';
+
+const kelid = createKelid({
+  secret: process.env.KELID_SECRET,
+  store: memoryStore(),
+  generator: {
+    // 1. Optional worker_threads pool to keep the main event loop responsive under load:
+    workers: 2,
+    // 2. Override parts of the derived style profile:
+    styleOverrides: { grain: [4, 8], hueShift: 210 },
+    // 3. Add (or replace) background painters across all puzzles:
+    painters: [
+      (raster, _rng, palette) => {
+        raster.linearGradient(palette[0], palette[1], 0.6);
+      },
+    ],
+    // replacePainters: true, // uncomment to use only your custom painters
+    // 4. Override any single puzzle type's renderer:
+    // renderers: { rotate: (rng, locale) => myCustomRotate(rng, locale) },
+  },
+});
+```
+
+Call `await kelid.close()` on graceful shutdown when using `workers > 0`.
 
 ## Install
 
@@ -575,9 +610,25 @@ Variables: `--kelid-bg`, `--kelid-surface`, `--kelid-fg`, `--kelid-muted`, `--ke
 
 ## Internationalisation
 
-Persian (`fa`, right to left) and English (`en`) texts are built in. Set `locale="fa"` or rely on the
-page language. The layout direction follows the locale; the pictures themselves keep a physical left
-to right geometry. Override any text:
+Nine languages are built into `@kelid/web`: English (`en`), Persian (`fa`, RTL), Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`). Set `locale="..."` or rely on the page `lang` attribute.
+
+Register any additional language pack at runtime (both in the browser and for the server `icons` prompt):
+
+```js
+// Browser (@kelid/web): register a new locale with optional RTL direction
+import { registerLocale } from '@kelid/web';
+
+registerLocale('ja', { title: 'セキュリティチェック', confirm: '確認' }, 'ltr');
+```
+
+```js
+// Server (kelid): optionally register a custom prompt for the `icons` puzzle image
+import { registerPromptLocale } from 'kelid';
+
+registerPromptLocale('tr', { text: 'Tap in order', digits: ['1', '2', '3', '4'], rtl: false });
+```
+
+Or override single messages on one element:
 
 ```js
 captcha.messages = {

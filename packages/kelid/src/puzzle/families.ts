@@ -587,6 +587,111 @@ const textile: Painter = (raster, rng, palette) => {
   }
 };
 
+/** Layered alpine peaks with snow caps and a shimmering lake reflection below. */
+const mountains: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const [p0, p1, p2, p3] = palette as [Rgb, Rgb, Rgb, Rgb];
+  const horizon = height * rng.between(0.58, 0.68);
+  fillRows(raster, 0, horizon, (t) => mix(lighter(p0, 0.22), lighter(p1, 0.58), t));
+  disc(
+    raster,
+    rng.between(width * 0.2, width * 0.8),
+    rng.between(height * 0.14, horizon * 0.45),
+    rng.between(14, 22),
+    [255, 240, 185],
+    0.92,
+  );
+  // Two layers of jagged snow-capped peaks.
+  for (let layer = 0; layer < 2; layer += 1) {
+    const peaks = rng.int(3, 5);
+    const bodyColor = darker(layer === 0 ? p2 : p3, layer === 0 ? 0.22 : 0.45);
+    const snowColor = mix(WHITE, lighter(p0, 0.7), 0.25);
+    const baseY = horizon + layer * 10;
+    for (let i = 0; i < peaks; i += 1) {
+      const cx = ((i + 0.5) / peaks) * width + rng.between(-24, 24);
+      const span = rng.between(54, 96);
+      const peakH = rng.between(48, 86) * (layer === 0 ? 1 : 0.75);
+      const tipY = Math.max(12, baseY - peakH);
+      drawPolygons(
+        raster,
+        [
+          [
+            { x: cx - span, y: baseY },
+            { x: cx, y: tipY },
+            { x: cx + span, y: baseY },
+          ],
+        ],
+        bodyColor,
+      );
+      // Snow cap on top third of the peak.
+      const cap = 0.34;
+      const capY = tipY + (baseY - tipY) * cap;
+      drawPolygons(
+        raster,
+        [
+          [
+            { x: cx - span * cap, y: capY },
+            { x: cx, y: tipY },
+            { x: cx + span * cap, y: capY },
+            { x: cx + span * cap * 0.35, y: capY - 4 },
+            { x: cx - span * cap * 0.2, y: capY + 5 },
+          ],
+        ],
+        snowColor,
+        0.92,
+      );
+    }
+  }
+  // Alpine lake below the horizon with subtle horizontal shimmer.
+  fillRows(raster, horizon, height, (t) => mix(darker(p1, 0.2), darker(p3, 0.55), t));
+  for (let i = 0; i < 16; i += 1) {
+    const y = horizon + 4 + rng.between(0, height - horizon - 6);
+    const x = rng.between(0, width - 30);
+    drawLine(
+      raster,
+      { x, y },
+      { x: x + rng.between(18, 52), y },
+      1.3,
+      WHITE,
+      rng.between(0.15, 0.35),
+    );
+  }
+};
+
+/** Vibrant stained-glass mosaic: diagonal & vertical leaded panes in jewel tones. */
+const stainedGlass: Painter = (raster, rng, palette) => {
+  const { width, height } = raster;
+  const cols = rng.int(6, 9);
+  const rows = rng.int(4, 6);
+  const cw = width / cols;
+  const ch = height / rows;
+  const lead: Rgb = [28, 30, 38];
+  const jitter = () => rng.between(-cw * 0.18, cw * 0.18);
+  const grid: Point[][] = Array.from({ length: rows + 1 }, (_, r) =>
+    Array.from({ length: cols + 1 }, (_, c) => ({
+      x: c === 0 ? 0 : c === cols ? width : c * cw + jitter(),
+      y: r === 0 ? 0 : r === rows ? height : r * ch + rng.between(-ch * 0.18, ch * 0.18),
+    })),
+  );
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const a = grid[r]![c]!;
+      const b = grid[r]![c + 1]!;
+      const d = grid[r + 1]![c + 1]!;
+      const e = grid[r + 1]![c]!;
+      if (rng.chance(0.55)) {
+        drawPolygons(raster, [[a, b, d]], lighter(rng.pick(palette), rng.between(0, 0.2)));
+        drawPolygons(raster, [[a, d, e]], darker(rng.pick(palette), rng.between(0, 0.25)));
+        drawLine(raster, a, d, 2, lead, 0.78);
+      } else {
+        drawPolygons(raster, [[a, b, d, e]], rng.pick(palette));
+      }
+      drawLine(raster, a, b, 2, lead, 0.78);
+      drawLine(raster, a, e, 2, lead, 0.78);
+    }
+  }
+};
+
 export const SCENE_FAMILIES = [
   'blobs',
   'mosaic',
@@ -599,6 +704,8 @@ export const SCENE_FAMILIES = [
   'starfield',
   'organic',
   'textile',
+  'mountains',
+  'stainedGlass',
 ] as const;
 export type SceneFamily = (typeof SCENE_FAMILIES)[number];
 
@@ -606,7 +713,12 @@ export type SceneFamily = (typeof SCENE_FAMILIES)[number];
  * Families whose content continues across a tile edge (horizons, buildings, waterlines): used by
  * the swap puzzle, where a person must see that a tile does not belong.
  */
-export const STRUCTURED_FAMILIES: readonly SceneFamily[] = ['landscape', 'skyline', 'water'];
+export const STRUCTURED_FAMILIES: readonly SceneFamily[] = [
+  'landscape',
+  'skyline',
+  'water',
+  'mountains',
+];
 
 export const PAINTERS: Record<SceneFamily, Painter> = {
   blobs,
@@ -620,4 +732,6 @@ export const PAINTERS: Record<SceneFamily, Painter> = {
   starfield,
   organic,
   textile,
+  mountains,
+  stainedGlass,
 };
