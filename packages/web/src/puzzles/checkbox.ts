@@ -195,12 +195,16 @@ export function createCheckbox({
 
   function refresh(): void {
     const busy = done && !solved;
+    const pending = solved && !confirmed;
     control.setAttribute('aria-checked', String(solved));
     control.setAttribute('aria-busy', String(busy));
     control.setAttribute('aria-disabled', String(disabled || done));
-    mark.textContent = solved ? '✓' : '';
+    control.toggleAttribute('data-pending', pending);
+    control.toggleAttribute('data-confirmed', confirmed);
+    // Show the green checkmark only after the host server confirms (`element.confirm()`).
+    mark.textContent = confirmed ? '✓' : '';
     // The ring and percentage run while the proof of work runs (it starts when the box is shown).
-    const working = shown < 1 && !solved;
+    const working = shown < 1 && !done && !solved;
     control.toggleAttribute('data-working', working);
     control.style.setProperty('--kelid-progress', String(shown));
     percent.textContent = working ? format.format(shown) : '';
