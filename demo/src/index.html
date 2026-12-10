@@ -398,6 +398,12 @@
       captcha.addEventListener('kelid-solved', async (event) => {
         const solution = event.detail;
         const signals = captcha.signals;
+        if (solution.type === 'checkbox') {
+          verdictEl.className = 'verdict';
+          verdictEl.textContent = 'Verifying on server…';
+          // Brief delay so the checkbox loading spinner is visible in the local playground.
+          await new Promise((resolve) => setTimeout(resolve, 550));
+        }
         const result = await server.verify(solution);
         mType.textContent = solution.text !== undefined ? 'accessible' : (solution.type ?? 'pow');
         mPow.textContent = String(solution.powNumber);

@@ -143,9 +143,16 @@ export const STYLES = `
   border: 2px solid var(--kelid-muted); border-radius: 8px; background: var(--kelid-bg);
   color: var(--kelid-accent-fg); font: 700 16px/1 var(--kelid-font);
 }
-.cb[aria-checked='true'] .cb-mark { background: var(--kelid-ok); border-color: var(--kelid-ok); }
-/* While the proof of work runs the box shows a dashed ring; it turns only when motion is welcome. */
-.cb[aria-busy='true'] .cb-mark { border-style: dashed; border-color: var(--kelid-accent); }
+.cb[data-confirmed] .cb-mark { background: var(--kelid-ok); border-color: var(--kelid-ok); }
+.cb[data-confirmed] .cb-status { color: var(--kelid-ok); font-weight: 600; }
+/* While PoW runs or waiting for server confirmation, show a crisp circular loading spinner. */
+.cb[aria-busy='true'] .cb-mark,
+.cb[data-pending] .cb-mark {
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--kelid-accent) 22%, transparent);
+  border-top-color: var(--kelid-accent);
+  background: transparent;
+}
 .cb-label { flex: 1; font-weight: 600; }
 /* Proof-of-work progress: a ring that fills around the box, and the percentage beside it. */
 .cb-mark { position: relative; }
@@ -163,7 +170,10 @@ export const STYLES = `
 @media (prefers-reduced-motion: no-preference) {
   .btn { transition: background 0.12s; }
   .cb { transition: border-color 0.12s, background 0.12s; }
-  .cb[aria-busy='true'] .cb-mark { animation: kelid-spin 1.2s linear infinite; }
+  .cb[aria-busy='true'] .cb-mark,
+  .cb[data-pending] .cb-mark { animation: kelid-spin 0.75s linear infinite; }
+  .cb[data-confirmed] .cb-mark { animation: kelid-pop 0.22s ease-out; }
 }
 @keyframes kelid-spin { to { transform: rotate(360deg); } }
+@keyframes kelid-pop { 0% { transform: scale(0.72); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
 `;
