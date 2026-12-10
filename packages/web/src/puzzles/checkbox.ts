@@ -39,6 +39,63 @@ const APPROACH_MAX_SAMPLES = 200;
  */
 const MIN_SWEEP_MS = 900;
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function checkmarkSvg(): SVGElement {
+  const svg = svgEl('svg', {
+    viewBox: '0 0 24 24',
+    class: 'cb-check-svg',
+    'aria-hidden': 'true',
+    'data-testid': 'checkbox-check',
+  });
+  svg.append(
+    svgEl('path', {
+      d: 'M5 12.5l4.5 4.5L19 7.5',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '3',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }),
+  );
+  return svg;
+}
+
+function brandBadge(locale: string): HTMLElement {
+  const isFa = locale.toLowerCase().startsWith('fa');
+  const icon = svgEl('svg', {
+    viewBox: '0 0 24 24',
+    class: 'cb-brand-icon',
+    'aria-hidden': 'true',
+  });
+  icon.append(
+    svgEl('circle', {
+      cx: '8.5',
+      cy: '12',
+      r: '4.5',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2.2',
+    }),
+    svgEl('path', {
+      d: 'M13 12h8m-3 0v3m3-3v2.5',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2.2',
+      'stroke-linecap': 'round',
+    }),
+  );
+  const name = el('span', { class: 'cb-brand-name' }, isFa ? 'کلید' : 'Kelid');
+  const sub = el('span', { class: 'cb-brand-sub' }, isFa ? 'خودمیزبان' : 'Self-hosted');
+  return el('div', { class: 'cb-brand', 'aria-hidden': 'true' }, icon, name, sub);
+}
+
 export function createCheckbox({
   messages,
   locale,
@@ -49,6 +106,7 @@ export function createCheckbox({
   counter += 1;
   const labelId = `kelid-cb-${counter}`;
   const mark = el('span', { class: 'cb-mark', 'aria-hidden': 'true' });
+  const checkIcon = checkmarkSvg();
   // Visual only: a percentage read out many times a second would drown the live status.
   const percent = el('span', {
     class: 'cb-pct',
@@ -67,6 +125,12 @@ export function createCheckbox({
     'aria-live': 'polite',
     'data-testid': 'checkbox-status',
   });
+  const body = el(
+    'div',
+    { class: 'cb-body' },
+    el('span', { class: 'cb-label', id: labelId }, m.label),
+    status,
+  );
   const control = el(
     'div',
     {
@@ -78,9 +142,9 @@ export function createCheckbox({
       'data-testid': 'checkbox-control',
     },
     mark,
-    el('span', { class: 'cb-label', id: labelId }, m.label),
+    body,
     percent,
-    status,
+    brandBadge(locale),
   );
   const root = el('div', { class: 'checkbox', 'data-testid': 'puzzle-checkbox' }, control);
 
@@ -201,8 +265,12 @@ export function createCheckbox({
     control.setAttribute('aria-disabled', String(disabled || done));
     control.toggleAttribute('data-pending', pending);
     control.toggleAttribute('data-confirmed', confirmed);
-    // Show the green checkmark only after the host server confirms (`element.confirm()`).
-    mark.textContent = confirmed ? '✓' : '';
+    // Show the green animated SVG checkmark only after the host server confirms (`element.confirm()`).
+    if (confirmed) {
+      if (checkIcon.parentNode !== mark) mark.replaceChildren(checkIcon);
+    } else if (mark.childNodes.length > 0) {
+      mark.replaceChildren();
+    }
     // The ring and percentage run while the proof of work runs (it starts when the box is shown).
     const working = shown < 1 && !done && !solved;
     control.toggleAttribute('data-working', working);

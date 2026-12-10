@@ -39,6 +39,8 @@ export interface RiskConfig {
     readonly webdriver: number;
     /** Synthetic JS-dispatched events (`event.isTrusted === false`). */
     readonly untrusted: number;
+    /** Stealth / headless browser environment integrity anomalies. */
+    readonly tampered: number;
     readonly missingJs: number;
     readonly automationUserAgent: number;
     /** The account has known devices but this request names none. */
@@ -93,6 +95,7 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
     // its own (captcha threshold 60): a bot that admits it is one gets no cheaper path.
     webdriver: 60,
     untrusted: 60,
+    tampered: 60,
     missingJs: 30,
     automationUserAgent: 40,
     noDevice: 5,

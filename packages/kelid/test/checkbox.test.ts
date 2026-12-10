@@ -588,6 +588,21 @@ describe('gate: the checkbox level', () => {
       expect((await escalationOf(w, req, pointerAnswer())).details.level).toBe('captcha');
     });
 
+    it('escalates stealth tampering or hidden-tab activation on a checkbox route', async () => {
+      const w = world({ risk: { signals: { tampered: 5 } } });
+      const tamperedReq = w.request({
+        minLevel: 'checkbox',
+        signals: { deviceId: 'dev-alice', jsOk: true, fillTimeMs: 4000, tampered: true },
+      });
+      expect((await escalationOf(w, tamperedReq, pointerAnswer())).details.level).toBe('captcha');
+
+      const hiddenReq = w.request({
+        minLevel: 'checkbox',
+        signals: { deviceId: 'dev-bob', jsOk: true, fillTimeMs: 4000, hidden: true },
+      });
+      expect((await escalationOf(w, hiddenReq, pointerAnswer())).details.level).toBe('captcha');
+    });
+
     it('escalates while the deployment is under attack', async () => {
       const w = world({ risk: { attackMode: { failuresThreshold: 2, scoreBoost: 1 } } });
       const req = w.request({ minLevel: 'checkbox' });

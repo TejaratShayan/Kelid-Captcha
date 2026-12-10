@@ -437,6 +437,8 @@ export function createGate(options: GateOptions): Gate {
         if (
           request.signals?.untrusted === true ||
           request.signals?.webdriver === true ||
+          request.signals?.tampered === true ||
+          request.signals?.hidden === true ||
           assessment.degraded ||
           assessment.underAttack ||
           (verdict.proof.input !== 'pointer' && assessment.score >= threshold + assistedMargin)

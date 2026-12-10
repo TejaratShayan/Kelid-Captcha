@@ -417,6 +417,8 @@
         const flags = [
           signals.webdriver ? 'webdriver' : 'human-browser',
           signals.untrusted ? 'untrusted-events' : 'trusted-events',
+          ...(signals.tampered ? ['tampered'] : []),
+          ...(signals.hidden ? ['hidden-tab'] : []),
         ];
         mBot.textContent = flags.join(' · ');
 
