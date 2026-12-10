@@ -117,5 +117,9 @@ export interface ClientSignals {
   readonly fillTimeMs: number;
   readonly webdriver: boolean;
   readonly untrusted?: boolean;
+  /** True when stealth/headless environment anomalies were detected (e.g. own-property webdriver override, zero outer viewport). */
+  readonly tampered?: boolean;
+  /** True when activated while the document was hidden (`document.visibilityState === 'hidden'`). */
+  readonly hidden?: boolean;
   readonly jsOk: true;
 }

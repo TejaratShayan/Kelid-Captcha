@@ -78,6 +78,7 @@ interface StoredClearance {
 const AUTOMATION_REASONS: readonly string[] = [
   'webdriver',
   'untrusted',
+  'tampered',
   'automationUserAgent',
   'missingJs',
   'fastFill',

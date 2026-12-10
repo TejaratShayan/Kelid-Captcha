@@ -212,10 +212,10 @@ describe('<kelid-captcha level="checkbox">', () => {
     expect(element.solution).toEqual(solution);
 
     expect(control(element).getAttribute('aria-checked')).toBe('true');
-    // Still shows the loading spinner (data-pending, no checkmark) until the server calls confirm().
+    // Still shows the loading spinner (data-pending, no SVG checkmark) until the server calls confirm().
     expect(control(element).hasAttribute('data-pending')).toBe(true);
     expect(control(element).hasAttribute('data-confirmed')).toBe(false);
-    expect(q(element, '.cb-mark')?.textContent).toBe('');
+    expect(q(element, '[data-testid="checkbox-check"]')).toBeNull();
     // Sent, not "Verified": only the server knows whether the answer passes.
     expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe(
       'Answer sent, waiting for the check',
@@ -224,7 +224,7 @@ describe('<kelid-captcha level="checkbox">', () => {
     element.confirm();
     expect(control(element).hasAttribute('data-pending')).toBe(false);
     expect(control(element).hasAttribute('data-confirmed')).toBe(true);
-    expect(q(element, '.cb-mark')?.textContent).toBe('✓');
+    expect(q(element, '[data-testid="checkbox-check"]')).not.toBeNull();
     expect(q(element, '[data-testid="checkbox-status"]')?.textContent).toBe('Verified');
 
     const verdict = await srv.kelid.verify(solution, {

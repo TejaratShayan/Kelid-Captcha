@@ -174,12 +174,16 @@ export function parseSignals(raw: unknown): ClientSignals | undefined {
       : undefined;
   const webdriver = typeof obj.webdriver === 'boolean' ? obj.webdriver : undefined;
   const untrusted = typeof obj.untrusted === 'boolean' ? obj.untrusted : undefined;
+  const tampered = typeof obj.tampered === 'boolean' ? obj.tampered : undefined;
+  const hidden = typeof obj.hidden === 'boolean' ? obj.hidden : undefined;
   const jsOk = typeof obj.jsOk === 'boolean' ? obj.jsOk : undefined;
   if (
     deviceId === undefined &&
     fillTimeMs === undefined &&
     webdriver === undefined &&
     untrusted === undefined &&
+    tampered === undefined &&
+    hidden === undefined &&
     jsOk === undefined
   ) {
     return undefined;
@@ -189,6 +193,8 @@ export function parseSignals(raw: unknown): ClientSignals | undefined {
     fillTimeMs,
     webdriver,
     ...(untrusted !== undefined && { untrusted }),
+    ...(tampered !== undefined && { tampered }),
+    ...(hidden !== undefined && { hidden }),
     jsOk,
   };
 }

@@ -20,6 +20,10 @@ export interface ClientSignals {
   readonly webdriver?: boolean | undefined;
   /** True when synthetic JS-dispatched events (`event.isTrusted === false`) were observed. */
   readonly untrusted?: boolean | undefined;
+  /** True when stealth/headless browser integrity anomalies were detected. */
+  readonly tampered?: boolean | undefined;
+  /** True when activated while the document was hidden (`visibilityState === 'hidden'`). */
+  readonly hidden?: boolean | undefined;
   /** True when the client script ran at all (plain HTTP bots do not send it). */
   readonly jsOk?: boolean | undefined;
 }
@@ -117,6 +121,7 @@ export function scoreRisk(input: RiskInput, config: RiskConfig): RiskAssessment 
   }
   if (signals?.webdriver === true) add('webdriver', weights.webdriver);
   if (signals?.untrusted === true) add('untrusted', weights.untrusted);
+  if (signals?.tampered === true) add('tampered', weights.tampered);
   // A browser client always runs the probe; plain HTTP bots do not send the signal at all.
   if (signals?.jsOk !== true) add('missingJs', weights.missingJs);
   if (userAgent === undefined || userAgent === '' || AUTOMATION_UA.test(userAgent)) {
