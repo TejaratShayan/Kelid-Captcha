@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-13)
+
+First release on npm, as `@tejaratshayan/kelid` and `@tejaratshayan/kelid-web` (formerly `kelid`
+and `@kelid/web`), published from GitHub Actions with provenance.
 
 Security hardening after a full review (puzzles, trace check, gate, web client).
 

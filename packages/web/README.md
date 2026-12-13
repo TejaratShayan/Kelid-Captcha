@@ -21,7 +21,7 @@ Without a build step, load the single-file bundle from a CDN (or serve
 ```html
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.1.0/dist/kelid.min.js"
+  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.2.0/dist/kelid.min.js"
 ></script>
 <kelid-captcha endpoint="/kelid/challenge" action="login"></kelid-captcha>
 ```
