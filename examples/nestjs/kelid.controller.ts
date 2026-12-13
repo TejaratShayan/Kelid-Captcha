@@ -1,5 +1,10 @@
 import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { clientIp, handleChallengeRequest, userAgentOf, type ClientSignals } from 'kelid';
+import {
+  clientIp,
+  handleChallengeRequest,
+  userAgentOf,
+  type ClientSignals,
+} from '@tejaratshayan/kelid';
 import { KelidGuard, KelidProtect } from './kelid.guard.js';
 import { KelidService } from './kelid.service.js';
 

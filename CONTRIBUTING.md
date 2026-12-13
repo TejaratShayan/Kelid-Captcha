@@ -18,7 +18,7 @@ Requires **Node.js >= 20**.
 
 ```sh
 npm install
-npm run build      # builds kelid and @kelid/web
+npm run build      # builds @tejaratshayan/kelid and @tejaratshayan/kelid-web
 npm test           # runs vitest suite (set REDIS_URL to also test a real Redis server)
 npm run typecheck  # TypeScript check for both packages
 npm run lint       # ESLint + Prettier check
@@ -28,7 +28,7 @@ npm run bench      # benchmark puzzle generation speed
 
 ## Guidelines
 
-- **Zero runtime dependencies on `kelid`**: keep the server package dependency-free.
+- **Zero runtime dependencies on `@tejaratshayan/kelid`**: keep the server package dependency-free.
 - **Tests**: include unit/regression tests for every bug fix or new feature.
   - Custom store adapters must pass the contract suite in `packages/kelid/test/store.contract.ts`.
   - Web component changes should be covered in `packages/web/test/`.
@@ -41,3 +41,17 @@ npm run bench      # benchmark puzzle generation speed
 2. Make your changes with clear, focused commits.
 3. Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
 4. Open a pull request describing the motivation and verification steps.
+
+## Releasing to npm
+
+Releases are published from GitHub by [`.github/workflows/publish.yml`](.github/workflows/publish.yml),
+with npm provenance, never from a local machine.
+
+1. Set the same new `version` in `packages/kelid/package.json` and `packages/web/package.json`, move
+   the `Unreleased` entries in `CHANGELOG.md` under that version, update the pinned CDN version in
+   the READMEs, and merge to `main`.
+2. Create a GitHub Release from `main` with the tag `v<version>` (for example `v0.2.0`). Publishing
+   the release starts the workflow: it checks the tag against both versions, runs typecheck, lint
+   and tests, then publishes both packages.
+3. To check a release without publishing, run the workflow by hand (Actions → Publish to npm → Run
+   workflow) with `dry-run` checked.

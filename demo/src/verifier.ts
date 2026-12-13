@@ -64,7 +64,7 @@ function randomInt(maxExclusive: number): number {
 /**
  * Browser-side replica of the Kelid server for the static GitHub Pages playground:
  * serves real pre-rendered Kelid puzzles, issues fresh SHA-256 PoW challenges, and judges
- * solutions with the exact `isPuzzleAnswerCorrect` and `checkTrace` functions from `kelid`.
+ * solutions with the exact `isPuzzleAnswerCorrect` and `checkTrace` functions from `@tejaratshayan/kelid`.
  */
 export function createDemoServer(pool: readonly PoolEntry[]) {
   const active = new Map<string, ActiveChallenge>();

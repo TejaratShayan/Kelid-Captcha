@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/TypeScript-ESM-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript ESM" />
   <img src="https://img.shields.io/badge/dependencies-0-11803f?style=flat-square" alt="Zero runtime dependencies" />
-  <img src="https://img.shields.io/badge/%40kelid%2Fweb-~58%20KB%20core-2457d6?style=flat-square" alt="@kelid/web core bundle size ~58 KB" />
+  <img src="https://img.shields.io/badge/%40tejaratshayan%2Fkelid--web-~58%20KB%20core-2457d6?style=flat-square" alt="@tejaratshayan/kelid-web core bundle size ~58 KB" />
   <img src="https://img.shields.io/badge/coverage-92%25-11803f?style=flat-square" alt="Code coverage 92%" />
   <img src="https://img.shields.io/badge/i18n-9%20locales%20%2B%20RTL-5b6372?style=flat-square" alt="9 built-in locales including RTL" />
 </p>
@@ -46,8 +46,8 @@ scoring** that decide when a user has to solve anything at all.
 - Pointer, touch, keyboard and screen-reader paths for every puzzle; Persian and English; RTL.
 
 ```
-packages/kelid     the server library          npm: kelid
-packages/web       the <kelid-captcha> element npm: @kelid/web
+packages/kelid     the server library          npm: @tejaratshayan/kelid
+packages/web       the <kelid-captcha> element npm: @tejaratshayan/kelid-web
 examples/express   Express server + page: risk login, checkbox, costly action, out-of-band pass
 examples/nestjs    NestJS service, guard & controller (checkbox route)
 examples/hono      Hono / Next.js App Router (Web Standard Fetch API, `trustProxy`, checkbox route)
@@ -185,13 +185,13 @@ from your site will still work. Pair it with the motion check, proof of work, ra
 scoring. Keep the style secret private, and rotate it (set a new `styleSecret`) if you suspect leakage;
 rotating changes only the look.
 
-### Customising or overriding puzzle generation (`kelid/puzzle`)
+### Customising or overriding puzzle generation (`@tejaratshayan/kelid/puzzle`)
 
 Projects can easily customise puzzle visuals, inject branded background scenes, offload drawing to `worker_threads`, or replace any puzzle type's renderer while keeping Kelid's PoW, motion check, single-use store, and risk engine intact:
 
 ```js
-import { createKelid, memoryStore } from 'kelid';
-import { drawPolygons, encodeIndexedPng, Raster, snapToPalette } from 'kelid/puzzle';
+import { createKelid, memoryStore } from '@tejaratshayan/kelid';
+import { drawPolygons, encodeIndexedPng, Raster, snapToPalette } from '@tejaratshayan/kelid/puzzle';
 
 const kelid = createKelid({
   secret: process.env.KELID_SECRET,
@@ -219,8 +219,8 @@ Call `await kelid.close()` on graceful shutdown when using `workers > 0`.
 ## Install
 
 ```sh
-npm install kelid            # server, Node 20+
-npm install @kelid/web       # browser element (or load the single-file bundle, see below)
+npm install @tejaratshayan/kelid       # server, Node 20+
+npm install @tejaratshayan/kelid-web   # browser element (or load the single-file bundle, see below)
 ```
 
 Redis or Valkey is optional (`npm install ioredis` or `redis`) and needed only when you run more than
@@ -229,7 +229,7 @@ one instance.
 ## Quick start: server
 
 ```js
-import { createKelid, memoryStore } from 'kelid';
+import { createKelid, memoryStore } from '@tejaratshayan/kelid';
 
 const kelid = createKelid({
   secret: process.env.KELID_SECRET, // 16+ characters, keep private
@@ -255,13 +255,17 @@ Public API of `createKelid({ secret, store, ttlSeconds = 120, types?, locale?, s
 With a bundler:
 
 ```js
-import '@kelid/web'; // registers <kelid-captcha>
+import '@tejaratshayan/kelid-web'; // registers <kelid-captcha>
 ```
 
-Or one file, no build step:
+Or one file, no build step (served from npm through a CDN, or copy
+`node_modules/@tejaratshayan/kelid-web/dist/kelid.min.js` to your own server):
 
 ```html
-<script type="module" src="/kelid.min.js"></script>
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.1.0/dist/kelid.min.js"
+></script>
 <kelid-captcha id="captcha" endpoint="/kelid/challenge" action="contact"></kelid-captcha>
 <script type="module">
   const captcha = document.getElementById('captcha');
@@ -276,7 +280,7 @@ Or one file, no build step:
 </script>
 ```
 
-`dist/kelid.min.js` of `@kelid/web` is the single-file bundle (about 42 KB minified, fa and en texts
+`dist/kelid.min.js` of `@tejaratshayan/kelid-web` is the single-file bundle (about 42 KB minified, fa and en texts
 included); the proof-of-work worker is inline (a Blob), so no second file has to be hosted. With a
 strict CSP, allow `worker-src blob:`; without it the proof of work runs on the main thread in short
 slices.
@@ -314,7 +318,7 @@ element cancels its request, its workers and its timers.
 A minimal **headless client** for custom UIs is exported as well:
 
 ```js
-import { createKelidClient } from '@kelid/web/client';
+import { createKelidClient } from '@tejaratshayan/kelid-web/client';
 
 const client = createKelidClient({ endpoint: '/kelid/challenge', action: 'login' });
 const challenge = await client.challenge(); // { id, type, image, width, height, pow, deadline, ... }
@@ -359,8 +363,14 @@ by one solved puzzle only a few times.
 ```js
 import express from 'express';
 import { Redis } from 'ioredis';
-import { createClearance, createGate, createKelid, createRisk, redisStore } from 'kelid';
-import { kelidExpress, kelidGate } from 'kelid/http';
+import {
+  createClearance,
+  createGate,
+  createKelid,
+  createRisk,
+  redisStore,
+} from '@tejaratshayan/kelid';
+import { kelidExpress, kelidGate } from '@tejaratshayan/kelid/http';
 
 const store = redisStore(new Redis(process.env.REDIS_URL)); // memoryStore() on a single process
 
@@ -450,7 +460,7 @@ import {
   kelidWebGate,
   handleChallengeRequest,
   clientIp,
-} from 'kelid/http';
+} from '@tejaratshayan/kelid/http';
 
 app.use(kelidExpress(gateOrKelid, { path: '/kelid/challenge', actions: ['login', 'contact'] }));
 app.post('/login', kelidGate({ gate, action: 'login' }), handler);
@@ -475,7 +485,7 @@ const { status, headers, body } = await handleChallengeRequest(gateOrKelid, requ
 ## Store adapters
 
 ```js
-import { memoryStore, redisStore } from 'kelid';
+import { memoryStore, redisStore } from '@tejaratshayan/kelid';
 
 memoryStore(); // tests and single-process apps
 redisStore(client); // ioredis, node-redis (v4/v5) or a Valkey client
@@ -557,7 +567,7 @@ across instances. Refusals are 429 with `Retry-After`. The generator itself is a
 **Your own limits** use the same engine:
 
 ```js
-import { createRateLimiter } from 'kelid';
+import { createRateLimiter } from '@tejaratshayan/kelid';
 
 const limiter = createRateLimiter({
   store,
@@ -703,12 +713,12 @@ Variables: `--kelid-bg`, `--kelid-surface`, `--kelid-fg`, `--kelid-muted`, `--ke
 
 ## Internationalisation
 
-Core `@kelid/web` bundles English (`en`) and Persian (`fa`, RTL) to stay lean (`~58 KB` minified). Seven additional locales — Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`) — are shipped in the tree-shakeable `@kelid/web/locales` subpath (or pre-registered in `@kelid/web/bundle-all` / `dist/kelid.all.min.js` for zero-build `<script>` usage). Set `locale="..."` or rely on the page `lang` attribute.
+Core `@tejaratshayan/kelid-web` bundles English (`en`) and Persian (`fa`, RTL) to stay lean (`~58 KB` minified). Seven additional locales — Arabic (`ar`, RTL), Turkish (`tr`), German (`de`), French (`fr`), Spanish (`es`), Russian (`ru`), and Simplified Chinese (`zh`) — are shipped in the tree-shakeable `@tejaratshayan/kelid-web/locales` subpath (or pre-registered in `@tejaratshayan/kelid-web/bundle-all` / `dist/kelid.all.min.js` for zero-build `<script>` usage). Set `locale="..."` or rely on the page `lang` attribute.
 
 ```js
 // Load only the extra locale(s) you need, or register all 7 at once:
-import { registerLocale } from '@kelid/web';
-import { ar, registerAllLocales } from '@kelid/web/locales';
+import { registerLocale } from '@tejaratshayan/kelid-web';
+import { ar, registerAllLocales } from '@tejaratshayan/kelid-web/locales';
 
 registerLocale('ar', ar, 'rtl');
 // Or register all 7 extra locales (ar, tr, de, fr, es, ru, zh):
@@ -718,15 +728,15 @@ registerAllLocales();
 Register any custom language pack at runtime (both in the browser and for the server `icons` prompt):
 
 ```js
-// Browser (@kelid/web): register a new locale with optional RTL direction
-import { registerLocale } from '@kelid/web';
+// Browser (@tejaratshayan/kelid-web): register a new locale with optional RTL direction
+import { registerLocale } from '@tejaratshayan/kelid-web';
 
 registerLocale('ja', { title: 'セキュリティチェック', confirm: '確認' }, 'ltr');
 ```
 
 ```js
 // Server (kelid): optionally register a custom prompt for the `icons` puzzle image
-import { registerPromptLocale } from 'kelid';
+import { registerPromptLocale } from '@tejaratshayan/kelid';
 
 registerPromptLocale('tr', { text: 'Tap in order', digits: ['1', '2', '3', '4'], rtl: false });
 ```
@@ -814,7 +824,7 @@ implemented by any client.
 
 ```sh
 npm install
-npm run build         # kelid and @kelid/web
+npm run build         # kelid and @tejaratshayan/kelid-web
 npm test              # vitest (set REDIS_URL to also run the store contract on a real server)
 npm run test:coverage # vitest with v8 coverage report (text + lcov)
 npm run test:e2e      # Playwright real-browser Chromium E2E tests (run after build)

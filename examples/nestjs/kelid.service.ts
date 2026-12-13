@@ -7,7 +7,7 @@ import {
   memoryStore,
   type Gate,
   type Kelid,
-} from 'kelid';
+} from '@tejaratshayan/kelid';
 
 /**
  * Provides Kelid (all 4 layers: puzzle, PoW, motion check, rate limit, risk & clearance) as a

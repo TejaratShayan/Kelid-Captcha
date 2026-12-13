@@ -7,7 +7,7 @@ import type { RiskConfig } from './risk-config.js';
 export type RiskLevel = 'allow' | 'pow' | 'checkbox' | 'captcha' | 'block';
 
 /**
- * Signals the browser sends with a request (`@kelid/web` collects them: `collectSignals()`).
+ * Signals the browser sends with a request (`@tejaratshayan/kelid-web` collects them: `collectSignals()`).
  * All are hints from an untrusted client: they can only make a request look MORE suspicious
  * to a careless attacker, never replace the server-side counters.
  */

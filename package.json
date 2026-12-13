@@ -13,7 +13,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build -w kelid && npm run build -w @kelid/web",
+    "build": "npm run build -w @tejaratshayan/kelid && npm run build -w @tejaratshayan/kelid-web",
     "build:demo": "node scripts/build-demo.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

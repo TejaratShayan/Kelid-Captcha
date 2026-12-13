@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
-import { createClearance, createGate, createKelid, createRisk, memoryStore } from 'kelid';
-import { kelidWeb, kelidWebGate } from 'kelid/http';
+import {
+  createClearance,
+  createGate,
+  createKelid,
+  createRisk,
+  memoryStore,
+} from '@tejaratshayan/kelid';
+import { kelidWeb, kelidWebGate } from '@tejaratshayan/kelid/http';
 
 const store = memoryStore();
 const kelid = createKelid({

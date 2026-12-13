@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import '@kelid/web';
+import '@tejaratshayan/kelid-web';
 import type {
   KelidCaptchaAttributes,
   KelidCaptchaElement,
   KelidErrorDetail,
   KelidSolution,
-} from '@kelid/web';
+} from '@tejaratshayan/kelid-web';
 
 declare module 'react' {
   // eslint-disable-next-line @typescript-eslint/no-namespace

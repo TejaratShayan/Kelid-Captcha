@@ -1,4 +1,4 @@
-// Builds @kelid/web: compiled ESM + types (dist/), and one minified single-file bundle
+// Builds @tejaratshayan/kelid-web: compiled ESM + types (dist/), and one minified single-file bundle
 // (dist/kelid.min.js) for <script type="module">.
 import { execFileSync } from 'node:child_process';
 import { rmSync, statSync } from 'node:fs';

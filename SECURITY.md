@@ -18,7 +18,7 @@ Please include:
 
 - A clear description of the vulnerability and its impact.
 - Minimal reproduction steps or a proof of concept.
-- The affected package (`kelid` or `@kelid/web`), version, and environment.
+- The affected package (`@tejaratshayan/kelid` or `@tejaratshayan/kelid-web`), version, and environment.
 
 You can expect an acknowledgement within 72 hours and a coordinated disclosure timeline once a fix is ready.
 
@@ -27,4 +27,4 @@ You can expect an acknowledgement within 72 hours and a coordinated disclosure t
 Before reporting a puzzle-solving bypass, please review the [Security model and limitations](README.md#security-model-and-limitations) section of the README:
 
 - Automated vision models or human captcha farms solving individual puzzles are out of scope as standalone vulnerabilities; Kelid mitigates them through the combination of puzzles, proof of work, motion checks, rate limiting, and adaptive risk scoring.
-- Vulnerabilities in single-use atomicity (`GETDEL`), challenge binding (`action` / `bindTo`), HMAC/MAC verification, clearance minting (`KelidProof`), rate-limit bypasses, or XSS/injection in `@kelid/web` are **in scope** and treated as high priority.
+- Vulnerabilities in single-use atomicity (`GETDEL`), challenge binding (`action` / `bindTo`), HMAC/MAC verification, clearance minting (`KelidProof`), rate-limit bypasses, or XSS/injection in `@tejaratshayan/kelid-web` are **in scope** and treated as high priority.

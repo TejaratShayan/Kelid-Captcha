@@ -1,5 +1,5 @@
 {
-  "name": "@kelid/web",
+  "name": "@tejaratshayan/kelid-web",
   "version": "0.1.0",
   "description": "The <kelid-captcha> custom element: puzzle UI (pointer, touch, keyboard), proof of work in a Web Worker, themeable and RTL-aware.",
   "keywords": [
@@ -11,10 +11,21 @@
   ],
   "author": "Sajjad Servatjoo <theservat.mail@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TejaratShayan/Kelid-Captcha.git",
+    "directory": "packages/web"
+  },
+  "homepage": "https://github.com/TejaratShayan/Kelid-Captcha#readme",
+  "bugs": {
+    "url": "https://github.com/TejaratShayan/Kelid-Captcha/issues"
+  },
   "type": "module",
   "sideEffects": [
     "./dist/index.js",
-    "./dist/kelid.min.js"
+    "./dist/all.js",
+    "./dist/kelid.min.js",
+    "./dist/kelid.all.min.js"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -39,11 +50,13 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
+    "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "prepack": "npm run build"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

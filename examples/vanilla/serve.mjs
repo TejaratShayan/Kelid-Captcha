@@ -1,4 +1,4 @@
-// Framework-free server for the vanilla page: only node:http and the `kelid` package.
+// Framework-free server for the vanilla page: only node:http and the `@tejaratshayan/kelid` package.
 // Run: npm run build (at the repository root), then `node examples/vanilla/serve.mjs`.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';

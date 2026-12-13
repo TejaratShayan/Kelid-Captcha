@@ -235,7 +235,7 @@ const RTL_LOCALES = new Set<string>(['fa', 'ar', 'he', 'ur']);
 
 /**
  * Registers a custom language pack (merges missing keys from English) so applications can add
- * any locale (`tr`, `de`, `fr`, ...) without forking `@kelid/web`.
+ * any locale (`tr`, `de`, `fr`, ...) without forking `@tejaratshayan/kelid-web`.
  */
 export function registerLocale(
   code: string,
