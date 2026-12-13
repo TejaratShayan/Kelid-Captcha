@@ -44,7 +44,7 @@ npm run bench      # benchmark puzzle generation speed
 
 ## Releasing to npm
 
-Releases are published from GitHub by [`.github/workflows/publish.yml`](.github/workflows/publish.yml),
+Releases are staged on npm from GitHub by [`.github/workflows/publish.yml`](.github/workflows/publish.yml),
 with npm provenance, never from a local machine.
 
 1. Set the same new `version` in `packages/kelid/package.json` and `packages/web/package.json`, move
@@ -52,6 +52,8 @@ with npm provenance, never from a local machine.
    the READMEs, and merge to `main`.
 2. Create a GitHub Release from `main` with the tag `v<version>` (for example `v0.2.0`). Publishing
    the release starts the workflow: it checks the tag against both versions, runs typecheck, lint
-   and tests, then publishes both packages.
-3. To check a release without publishing, run the workflow by hand (Actions → Publish to npm → Run
+   and tests, then stages both packages on npm.
+3. Approve the staged versions: on npmjs.com open **Staged Packages**, review each version and
+   click **Approve** (2FA required). Only then can they be installed.
+4. To check a release without publishing, run the workflow by hand (Actions → Publish to npm → Run
    workflow) with `dry-run` checked.
