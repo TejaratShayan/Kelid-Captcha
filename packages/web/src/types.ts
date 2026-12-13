@@ -1,5 +1,5 @@
 /**
- * Wire types of the Kelid server (they mirror `KelidChallenge` and `KelidSolution` of the `kelid`
+ * Wire types of the Kelid server (they mirror `KelidChallenge` and `KelidSolution` of the `@tejaratshayan/kelid`
  * package; this package has no dependency on it).
  */
 export type KelidType =
@@ -111,7 +111,7 @@ export interface PuzzleChallenge extends KelidChallenge {
   readonly deadline: number;
 }
 
-/** Client hints for the server's risk scoring (see `ClientSignals` in the `kelid` package). */
+/** Client hints for the server's risk scoring (see `ClientSignals` in the `@tejaratshayan/kelid` package). */
 export interface ClientSignals {
   readonly deviceId: string;
   readonly fillTimeMs: number;

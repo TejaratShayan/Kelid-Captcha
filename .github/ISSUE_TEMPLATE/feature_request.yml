@@ -9,7 +9,7 @@ body:
       label: Area
       options:
         - Server library (kelid)
-        - Web component / client (@kelid/web)
+        - Web component / client (@tejaratshayan/kelid-web)
         - Puzzle generator
         - Risk scoring / rate limiting / clearance
         - Store or HTTP framework adapter

@@ -12,8 +12,8 @@ import {
   KelidGateError,
   memoryStore,
   redisStore,
-} from 'kelid';
-import { kelidExpress, kelidGate, parseSignals } from 'kelid/http';
+} from '@tejaratshayan/kelid';
+import { kelidExpress, kelidGate, parseSignals } from '@tejaratshayan/kelid/http';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -44,7 +44,9 @@ app.use(kelidExpress(gate)); // POST /kelid/challenge, rate limited per IP, netw
 
 // The web component, straight from the package (a CDN or your own bundler works as well).
 app.get('/kelid.js', (_req, res) => {
-  res.sendFile(join(dirname(require.resolve('@kelid/web/package.json')), 'dist', 'kelid.min.js'));
+  res.sendFile(
+    join(dirname(require.resolve('@tejaratshayan/kelid-web/package.json')), 'dist', 'kelid.min.js'),
+  );
 });
 app.use(express.static(join(here, 'public')));
 

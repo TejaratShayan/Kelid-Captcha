@@ -8,8 +8,8 @@
     "start": "node server.js"
   },
   "dependencies": {
-    "@kelid/web": "*",
+    "@tejaratshayan/kelid-web": "*",
     "express": "^5.0.0",
-    "kelid": "*"
+    "@tejaratshayan/kelid": "*"
   }
 }

@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a bug or unexpected behaviour in Kelid or @kelid/web
+description: Report a bug or unexpected behaviour in Kelid or @tejaratshayan/kelid-web
 title: '[Bug]: '
 labels: ['bug']
 body:
@@ -13,7 +13,7 @@ body:
       label: Affected package
       options:
         - kelid (server)
-        - '@kelid/web (browser element / client)'
+        - '@tejaratshayan/kelid-web (browser element / client)'
         - Both / integration
         - Examples / documentation
     validations:

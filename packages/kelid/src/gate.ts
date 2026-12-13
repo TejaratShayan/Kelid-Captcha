@@ -173,7 +173,7 @@ export interface ChallengeRequest {
   readonly avoid?: KelidType | undefined;
   /** Default `captcha`. */
   readonly level?: KelidLevel | undefined;
-  /** Request an accessible non-visual challenge (when enabled on `kelid`). */
+  /** Request an accessible non-visual challenge (when enabled on `@tejaratshayan/kelid`). */
   readonly accessible?: boolean | undefined;
   /**
    * The client's user agent. Pass it for `checkbox` challenges: a solution that arrives with

@@ -428,7 +428,7 @@ describe('<kelid-captcha>', () => {
     expect(verdict.ok).toBe(true);
   });
 
-  it('keeps core locales lean (en, fa) and supports all 9 locales via @kelid/web/locales + registerLocale', async () => {
+  it('keeps core locales lean (en, fa) and supports all 9 locales via @tejaratshayan/kelid-web/locales + registerLocale', async () => {
     expect(supportedLocales()).toEqual(['en', 'fa']);
     registerAllLocales();
     const srv = server();

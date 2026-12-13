@@ -1,0 +1,107 @@
+name: Publish to npm
+
+# Publishes @tejaratshayan/kelid and @tejaratshayan/kelid-web when a GitHub Release is published.
+# The release tag must be v<version> and match the version in both package.json files.
+#
+# Authentication: npm Trusted Publishing (OIDC, no stored token) once it is configured for both
+# packages on npmjs.com. For the very first release, before the packages exist on npm, add an
+# NPM_TOKEN secret to the "npm" environment; delete it after Trusted Publishing is set up.
+# Every version is published with a provenance attestation linking it to this workflow run.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Pack and check only, do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Check and publish
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for Trusted Publishing and provenance
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Use an npm with Trusted Publishing support
+        run: npm install -g npm@^11.5.1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check that the tag matches the package versions
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for p in kelid web; do
+            v="v$(node -p "require('./packages/$p/package.json').version")"
+            if [ "$v" != "$TAG" ]; then
+              echo "::error::packages/$p is $v but the release tag is $TAG"
+              exit 1
+            fi
+          done
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint and format check
+        run: npm run lint
+
+      - name: Test
+        env:
+          REDIS_URL: redis://localhost:6379
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        run: |
+          for name in @tejaratshayan/kelid @tejaratshayan/kelid-web; do
+            dir=packages/$([ "$name" = "@tejaratshayan/kelid" ] && echo kelid || echo web)
+            version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping"
+              continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              npm publish -w "$name" --provenance --access public --dry-run
+            else
+              npm publish -w "$name" --provenance --access public
+            fi
+          done

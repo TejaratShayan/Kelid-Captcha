@@ -6,7 +6,13 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { clientIp, KelidGateError, userAgentOf, type ClientSignals, type GateRequest } from 'kelid';
+import {
+  clientIp,
+  KelidGateError,
+  userAgentOf,
+  type ClientSignals,
+  type GateRequest,
+} from '@tejaratshayan/kelid';
 import { KelidService } from './kelid.service.js';
 
 export const KELID_META_KEY = 'kelid:protect';

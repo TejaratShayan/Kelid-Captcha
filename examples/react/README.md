@@ -1,6 +1,6 @@
 # Kelid + React / Next.js Client Example
 
-`KelidCaptcha.tsx` wraps `<kelid-captcha>` with typed `onSolved`, `onError`, and `onExpired` props and JSX augmentation using `KelidCaptchaAttributes` from `@kelid/web`.
+`KelidCaptcha.tsx` wraps `<kelid-captcha>` with typed `onSolved`, `onError`, and `onExpired` props and JSX augmentation using `KelidCaptchaAttributes` from `@tejaratshayan/kelid-web`.
 
 ```tsx
 <KelidCaptcha
