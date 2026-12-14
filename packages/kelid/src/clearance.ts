@@ -70,6 +70,12 @@ export interface Clearance {
 
 interface StoredClearance {
   readonly grantedAtMs: number;
+  /**
+   * Unique generation of the grant (an atomic counter per scope), so two grants in the same
+   * millisecond never share a budget. Absent in records written before it existed: their budget
+   * stays keyed by `grantedAtMs` alone.
+   */
+  readonly gen?: number;
   readonly score: number;
   readonly underAttack: boolean;
 }
@@ -95,7 +101,7 @@ const AUTOMATION_REASONS: readonly string[] = [
  * new failures, a score rise, attack mode, automation signals, or the costly-action budget being
  * used up. With the store degraded a clearance is not honoured (fail safe, nothing is deleted).
  *
- * Races: a grant is one `SET` (concurrent grants: last wins, both valid); the budget is an atomic
+ * Races: a grant is one `INCR` (its generation) and one `SET` (concurrent grants: last wins, both valid, each with its own budget); the budget is an atomic
  * `INCR`, so of N concurrent costly actions exactly `costlyBudget` pass; a revoke is one `DEL`.
  */
 export function createClearance(options: ClearanceOptions): Clearance {
@@ -133,6 +139,11 @@ export function createClearance(options: ClearanceOptions): Clearance {
     }
   }
 
+  const budgetKey = (key: string, stored: StoredClearance): string =>
+    stored.gen === undefined
+      ? `${key}:budget:${stored.grantedAtMs}`
+      : `${key}:budget:${stored.grantedAtMs}:${stored.gen}`;
+
   /** Consumes `cost` from the budget of this grant; false when it would exceed it. */
   async function spend(key: string, stored: StoredClearance, cost: number): Promise<boolean> {
     if (cost <= 0) return true;
@@ -141,7 +152,7 @@ export function createClearance(options: ClearanceOptions): Clearance {
     const units = Number.isFinite(cost) ? Math.min(Math.ceil(cost), budget + 1) : budget + 1;
     let used = 0;
     for (let unit = 0; unit < units; unit += 1) {
-      used = await store.incr(`${key}:budget:${stored.grantedAtMs}`, ttl + 60);
+      used = await store.incr(budgetKey(key, stored), ttl + 60);
     }
     return used <= budget;
   }
@@ -157,12 +168,15 @@ export function createClearance(options: ClearanceOptions): Clearance {
       if (ttl <= 0 || key === undefined || assessment.degraded) return false;
       // A script that solves puzzles gains nothing from a clearance.
       if (isAutomated(assessment.reasons)) return false;
-      const stored: StoredClearance = {
-        grantedAtMs: clock(),
-        score: assessment.score,
-        underAttack: assessment.underAttack,
-      };
       try {
+        // One atomic counter per scope: the grant's unique generation (see StoredClearance.gen).
+        const gen = await store.incr(`${key}:gen`, ttl + 60);
+        const stored: StoredClearance = {
+          grantedAtMs: clock(),
+          gen,
+          score: assessment.score,
+          underAttack: assessment.underAttack,
+        };
         await store.set(key, JSON.stringify(stored), ttl);
         // The puzzle just solved covers the action it was solved for.
         if (cost > 0) await spend(key, stored, cost);

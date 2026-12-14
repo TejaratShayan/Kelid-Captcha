@@ -13,7 +13,7 @@ export const ODD_HEIGHT = 220;
 export const ODD_TOLERANCE = 26;
 
 /**
- * Odd-One-Out: 7 to 9 colourful shapes scattered on a rich background; all share the same shape
+ * Odd-One-Out: 7 to 10 colourful shapes scattered on a rich background; all share the same shape
  * except ONE distinct odd shape. The user taps the odd shape once.
  */
 export function generateOdd(rng: Rng): GeneratedPuzzle {
