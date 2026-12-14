@@ -4,3 +4,10 @@ coverage
 packages/kelid/src/puzzle/prompt-glyphs.ts
 package-lock.json
 licenses
+vendor
+packages/kelid-php/composer.json
+packages/kelid-php/composer.lock
+examples/php/composer.json
+packages/kelid-php/tests/Fixtures
+packages/kelid-php/tools
+packages/kelid-php/.tmp

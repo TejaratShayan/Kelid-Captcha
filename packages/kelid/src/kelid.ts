@@ -414,9 +414,11 @@ export function createKelid(options: KelidOptions): Kelid {
     // A higher level satisfies a lower requirement (a puzzle satisfies a checkbox or pow
     // requirement); a lower one never satisfies a higher requirement.
     const required = context.required ?? 'captcha';
-    if (!(stored.level in LEVEL_RANK) || LEVEL_RANK[stored.level] < LEVEL_RANK[required]) {
-      return { outcome: 'level' };
+    // Own keys only: a corrupted level such as "constructor" must never pass as a known one.
+    if (typeof stored.level !== 'string' || !Object.hasOwn(LEVEL_RANK, stored.level)) {
+      return { outcome: 'tampered' };
     }
+    if (LEVEL_RANK[stored.level] < LEVEL_RANK[required]) return { outcome: 'level' };
     const answer = stored.puzzle;
     if (stored.level === 'captcha') {
       if (
@@ -544,7 +546,12 @@ export function createKelid(options: KelidOptions): Kelid {
     }
     let stored: StoredChallenge;
     try {
-      stored = JSON.parse(found) as StoredChallenge;
+      const parsed: unknown = JSON.parse(found);
+      // Anything but a JSON object (null, a number, an array) is a corrupted record.
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        throw new TypeError('not an object');
+      }
+      stored = parsed as StoredChallenge;
     } catch {
       emit({ event: 'verify', type: 'none', outcome: 'tampered' });
       return { ok: false, reason: 'invalid' };

@@ -6,8 +6,10 @@ Thanks for considering contributing to Kelid!
 
 ```text
 packages/kelid     Server library (Node 20+, ESM, zero runtime dependencies)
+packages/kelid-php Server library for PHP 8.2+ (Composer: tejaratshayan/kelid)
 packages/web       <kelid-captcha> custom element & headless client
 examples/express   Express integration example
+examples/php       Plain PHP example (built-in server, SQLite store)
 examples/vanilla   Framework-free node:http example
 demo/              Interactive GitHub Pages playground
 ```
@@ -25,6 +27,21 @@ npm run lint       # ESLint + Prettier check
 npm run format     # auto-format with Prettier
 npm run bench      # benchmark puzzle generation speed
 ```
+
+## PHP package
+
+`packages/kelid-php` needs PHP >= 8.2 and Composer (no PHP is needed for the Node packages).
+
+```sh
+cd packages/kelid-php
+composer install
+composer check    # php-cs-fixer, PHPStan (level max) and PHPUnit
+node tools/check-fixtures-fresh.mjs   # golden vectors still match the Node library (build it first)
+```
+
+See [`packages/kelid-php/README.md`](packages/kelid-php/README.md). A change to the Node puzzles, gate,
+risk or trace code needs the PHP port and its golden vectors updated together. The PHP end-to-end
+tests run with `npx playwright test --project=php` (PHP on the PATH, or `KELID_E2E_PHP=docker`).
 
 ## Guidelines
 

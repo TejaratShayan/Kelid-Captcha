@@ -1,0 +1,71 @@
+{
+    "name": "tejaratshayan/kelid",
+    "description": "Self-hosted puzzle captcha server for PHP: raster puzzles, proof of work and a motion check, a drop-in backend for the <kelid-captcha> web element, with no runtime dependencies.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["captcha", "puzzle", "self-hosted", "bot", "security", "proof-of-work", "kelid"],
+    "homepage": "https://github.com/TejaratShayan/Kelid-Captcha",
+    "authors": [
+        {
+            "name": "Sajjad Servatjoo",
+            "email": "theservat.mail@gmail.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/TejaratShayan/Kelid-Captcha/issues",
+        "source": "https://github.com/TejaratShayan/Kelid-Captcha/tree/main/packages/kelid-php"
+    },
+    "require": {
+        "php": ">=8.2",
+        "ext-hash": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-zlib": "*"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.5",
+        "predis/predis": "^2.2 || ^3.0",
+        "psr/http-factory": "^1.1",
+        "psr/http-message": "^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0",
+        "nyholm/psr7": "^1.8"
+    },
+    "suggest": {
+        "ext-intl": "Full NFKC normalisation of account names in risk keys (a fold of full-width forms is used without it).",
+        "ext-pdo_pgsql": "To keep challenges and counters in PostgreSQL (PdoStore).",
+        "ext-pdo_mysql": "To keep challenges and counters in MySQL / MariaDB (PdoStore).",
+        "ext-pdo_sqlite": "To keep challenges and counters in SQLite (PdoStore, single host).",
+        "ext-redis": "To use RedisStore with phpredis (Redis / Valkey).",
+        "predis/predis": "To use RedisStore with Predis.",
+        "psr/http-message": "For the optional PSR-7 / PSR-15 integration (Kelid\\Http\\Psr).",
+        "psr/http-server-handler": "For the optional PSR-15 integration.",
+        "psr/http-server-middleware": "For the optional PSR-15 integration.",
+        "psr/http-factory": "For the optional PSR-15 integration."
+    },
+    "autoload": {
+        "psr-4": {
+            "TejaratShayan\\Kelid\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "TejaratShayan\\Kelid\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": ["phpstan analyse --memory-limit=1G --no-progress", "phpstan analyse -c phpstan.tests.neon --memory-limit=1G --no-progress"],
+        "cs": "php-cs-fixer check --diff --allow-risky=yes",
+        "cs:fix": "php-cs-fixer fix --allow-risky=yes",
+        "check": ["@cs", "@analyse", "@test"]
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

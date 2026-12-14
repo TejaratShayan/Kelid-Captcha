@@ -122,6 +122,23 @@ function createRiskEngine(options: RiskOptions): Risk {
     );
   const clusterKey = (timeMs: number): string => `risk:cluster:${Math.floor(timeMs / MINUTE_MS)}`;
 
+  /**
+   * Failures of the deployment in the attack window. A bucket that is not a finite non-negative
+   * number is corrupted (it can only come from outside this library): it counts as zero and is
+   * reported, so one bad bucket never turns the whole sum into NaN and silently disables attack
+   * mode (every comparison with NaN is false).
+   */
+  const sumCluster = (items: readonly (string | null)[]): number => {
+    let total = 0;
+    for (const item of items) {
+      if (item === null) continue;
+      const value = Number(item);
+      if (Number.isFinite(value) && value >= 0) total += value;
+      else options.onError?.(new Error('corrupted cluster failure counter'));
+    }
+    return total;
+  };
+
   async function readSnapshot(
     action: string,
     keys: RiskKeys,
@@ -191,7 +208,7 @@ function createRiskEngine(options: RiskOptions): Risk {
       ipVelocity1m,
       distinctSubjectsPerIp,
       distinctSubjectsPerDevice,
-      clusterFailures: cluster.reduce((sum, item) => sum + Number(item ?? 0), 0),
+      clusterFailures: sumCluster(cluster),
       accountHasDevices: deviceCount > 0,
       deviceKnown,
     };
@@ -273,8 +290,7 @@ function createRiskEngine(options: RiskOptions): Risk {
             store.get(clusterKey(now - minute * MINUTE_MS)),
           ),
         );
-        const total = buckets.reduce((sum, v) => sum + (v === null ? 0 : Number(v)), 0);
-        return total >= config.attackMode.failuresThreshold;
+        return sumCluster(buckets) >= config.attackMode.failuresThreshold;
       } catch {
         return false;
       }

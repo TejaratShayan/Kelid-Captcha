@@ -84,8 +84,8 @@ export function generateGobang(rng: Rng): GeneratedPuzzle {
   const offLine = rng.shuffle(allCells.filter((c) => !lineKeys.has(keyOf(c))));
   const from = offLine[0]!;
 
-  // Pick distinct glyphs & vibrant colors: 1 target kind + 3 distractor kinds (each placed at most 2x,
-  // never forming a 2-in-a-row with an empty third cell that could confuse the user).
+  // Pick distinct glyphs & vibrant colors: 1 target kind plus the kinds of the distractor
+  // pieces (each distractor is placed once, see below).
   const glyphs = rng.shuffle(allowedGlyphs(rng.style, ICON_KINDS));
   const targetKind = glyphs[0]!;
   const baseHue = rng.between(0, 360);
@@ -135,7 +135,7 @@ export function generateGobang(rng: Rng): GeneratedPuzzle {
   // Place the 2 anchored target pieces + the 1 movable target piece (`from`).
   for (const cell of [...placedTarget, from]) placePiece(cell, targetKind, rng.between(0, 360));
 
-  // Place 5–6 single-occurrence distractor pieces so no distractor ever has 2-in-a-row.
+  // Place 5 to 7 single-occurrence distractor pieces so no distractor ever has 2-in-a-row.
   const distractorCells = offLine.slice(1, rng.int(6, 8));
   distractorCells.forEach((cell, idx) => {
     const kind = glyphs[1 + idx]!;

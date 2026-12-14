@@ -1,0 +1,29 @@
+{
+  "name": "tejaratshayan/kelid-example-php",
+  "description": "Kelid for PHP: a plain-PHP example (built-in server, SQLite store, risk login, checkbox, costly action, out-of-band pass).",
+  "type": "project",
+  "license": "MIT",
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../packages/kelid-php",
+      "options": {
+        "symlink": true
+      }
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo_sqlite": "*",
+    "tejaratshayan/kelid": "*@dev"
+  },
+  "scripts": {
+    "start": "./server.sh"
+  },
+  "scripts-descriptions": {
+    "start": "Start the example on http://127.0.0.1:8787 (APP_ENV=dev for the demo secret)."
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

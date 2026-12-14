@@ -5,7 +5,7 @@
 <h1 align="center">Kelid</h1>
 
 <p align="center">
-  <strong>A self-hosted puzzle captcha for Node.js, with a framework-agnostic web component.</strong>
+  <strong>A self-hosted puzzle captcha for Node.js and PHP, with a framework-agnostic web component.</strong>
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@ scoring** that decide when a user has to solve anything at all.
 </div>
 
 - Zero runtime dependencies on the server (Node 20+, ESM, full TypeScript types).
+- **PHP too**: [`packages/kelid-php`](packages/kelid-php) (`composer require tejaratshayan/kelid`, PHP 8.2+) is the same server for PHP and Laravel, Symfony, Slim or plain PHP, with the same wire format, so the unchanged `<kelid-captcha>` element works with either backend.
 - **Eleven** puzzle types drawn as raster PNGs on the server across **18 procedural scene families**, **8 upright rotate scenes**, and **40 distinct icon glyphs**: `slider`, `rotate`, `icons`, `swap`, `pair`, `shadow`, `ring`, `gobang`, `odd`, `scale`, `keypath`.
 - Single use, atomic: a challenge can be redeemed once, even under parallel requests.
 - Proof of work in an inline Web Worker, a motion check, a per-deployment look, risk-based escalation.
@@ -47,12 +48,14 @@ scoring** that decide when a user has to solve anything at all.
 
 ```
 packages/kelid     the server library          npm: @tejaratshayan/kelid
+packages/kelid-php the server library, PHP    composer: tejaratshayan/kelid
 packages/web       the <kelid-captcha> element npm: @tejaratshayan/kelid-web
 examples/express   Express server + page: risk login, checkbox, costly action, out-of-band pass
 examples/nestjs    NestJS service, guard & controller (checkbox route)
 examples/hono      Hono / Next.js App Router (Web Standard Fetch API, `trustProxy`, checkbox route)
 examples/react     React + TypeScript wrapper component (checkbox and `escalate()` snippet)
 examples/vanilla   node:http server + plain HTML with the checkbox and escalation
+examples/php       PHP built-in server + SQLite store: risk login, checkbox, costly action, out-of-band pass
 demo/              Interactive GitHub Pages playground (all puzzles, checkbox with simulated escalation)
 ```
 
@@ -221,10 +224,15 @@ Call `await kelid.close()` on graceful shutdown when using `workers > 0`.
 ```sh
 npm install @tejaratshayan/kelid       # server, Node 20+
 npm install @tejaratshayan/kelid-web   # browser element (or load the single-file bundle, see below)
+composer require tejaratshayan/kelid   # the same server for PHP 8.2+, see packages/kelid-php
 ```
 
 Redis or Valkey is optional (`npm install ioredis` or `redis`) and needed only when you run more than
 one instance.
+
+PHP backend: [`packages/kelid-php`](packages/kelid-php/README.md) has its own README (English and
+Persian) with Laravel, PSR-15 and plain PHP guides, store adapters (Redis, PostgreSQL, MySQL, SQLite) and
+the parity statement with the Node library; [`examples/php`](examples/php) is a runnable program.
 
 ## Quick start: server
 
@@ -264,7 +272,7 @@ Or one file, no build step (served from npm through a CDN, or copy
 ```html
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.2.0/dist/kelid.min.js"
+  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.2.1/dist/kelid.min.js"
 ></script>
 <kelid-captcha id="captcha" endpoint="/kelid/challenge" action="contact"></kelid-captcha>
 <script type="module">
@@ -816,7 +824,7 @@ and failed.
 supported and marked as such. Loosen single rules with `trace: { limits: { ... } }`, or turn the check
 off with `trace: false`.
 
-**Flutter or mobile apps?** This repository contains the Node library and the web element only. The
+**Flutter or mobile apps?** This repository contains the Node library, the PHP library and the web element. The
 wire format (challenge JSON, solution object, proof of work) is described by the types and can be
 implemented by any client.
 

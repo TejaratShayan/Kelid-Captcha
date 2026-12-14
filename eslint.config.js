@@ -10,6 +10,10 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'packages/kelid/src/puzzle/prompt-glyphs.ts',
+      'packages/kelid-php/**',
+      // PHP package: Composer's vendor tree and scratch files are not ours to lint.
+      'packages/kelid-php/vendor/**',
+      'packages/kelid-php/.tmp/**',
     ],
   },
   js.configs.recommended,

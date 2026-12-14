@@ -1,6 +1,6 @@
 {
   "name": "@tejaratshayan/kelid-web",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The <kelid-captcha> custom element: puzzle UI (pointer, touch, keyboard), proof of work in a Web Worker, themeable and RTL-aware.",
   "keywords": [
     "captcha",
