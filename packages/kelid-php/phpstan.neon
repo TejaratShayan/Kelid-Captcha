@@ -1,0 +1,7 @@
+parameters:
+    level: max
+    paths:
+        - src
+    excludePaths:
+        - src/Puzzle/PromptGlyphData.php
+    tmpDir: .phpstan-cache

@@ -1,0 +1,10 @@
+# Tests are analysed one level below max: fixtures are decoded JSON (mixed) by nature.
+includes:
+    - phpstan-tests-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - tests
+    tmpDir: .phpstan-cache/tests
+    treatPhpDocTypesAsCertain: false

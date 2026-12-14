@@ -1,0 +1,85 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 2
+			path: tests/Gate/GateTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: tests/Gate/OutOfBandTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with TejaratShayan\\Kelid\\Http\\HttpResult will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 2
+			path: tests/Http/ChallengeEndpointTest.php
+
+		-
+			message: '#^Anonymous function never returns float so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: tests/Http/GateGuardTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with Psr\\Http\\Message\\ResponseInterface will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: tests/Http/Psr/PsrIntegrationTest.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(\(int\)\: callable\(\)\: array\<string, mixed\>\)\: Unexpected token "\(", expected TOKEN_HORIZONTAL_WS at offset 35 on line 1$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: tests/Kelid/BlindGuessTest.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type TejaratShayan\\Kelid\\Challenge\\KelidProof\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 4
+			path: tests/Kelid/KelidCheckboxTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with array\{''getDel''\} and array\{''getDel''\} will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: tests/Kelid/KelidSecurityTest.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type TejaratShayan\\Kelid\\Challenge\\KelidProof\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: tests/Kelid/KelidTest.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type TejaratShayan\\Kelid\\Challenge\\KelidProof\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: tests/Kelid/WebClientTest.php
+
+		-
+			message: '#^Generator expects value type array\{array\<string, mixed\>\}, array\{array\{5\}\} given\.$#'
+			identifier: generator.valueType
+			count: 1
+			path: tests/Motion/TraceCheckTest.php
+
+		-
+			message: '#^Parameter \#1 \$answer of static method TejaratShayan\\Kelid\\Puzzle\\AnswerCheck\:\:isCorrect\(\) expects array\{kind\: ''accessible'', expected\: string\}\|array\{kind\: ''gobang'', columns\: int, rows\: int, tileWidth\: float\|int, tileHeight\: float\|int, from\: array\{col\: int, row\: int\}, to\: array\{col\: int, row\: int\}\}\|array\{kind\: ''icons''\|''pair'', targets\: list\<array\{x\: float\|int, y\: float\|int\}\>, tolerance\: float\|int\}\|array\{kind\: ''keypath''\|''shadow'', from\: array\{x\: float\|int, y\: float\|int\}, to\: array\{x\: float\|int, y\: float\|int\}, fromTolerance\: float\|int, toTolerance\: float\|int\}\|array\{kind\: ''odd'', target\: array\{x\: float\|int, y\: float\|int\}, tolerance\: float\|int\}\|array\{kind\: ''ring''\|''rotate'', shownAngle\: float\|int, tolerance\: float\|int\}\|array\{kind\: ''scale'', targetScale\: float\|int, tolerance\: float\|int\}\|array\{kind\: ''slider'', x\: float\|int, y\: float\|int, size\: float\|int, start\: array\{x\: float\|int, y\: float\|int\}, tolerance\: float\|int\}\|array\{kind\: ''swap'', columns\: int, rows\: int, tileWidth\: float\|int, tileHeight\: float\|int, a\: array\{col\: int, row\: int\}, b\: array\{col\: int, row\: int\}\}, TejaratShayan\\Kelid\\Puzzle\\PuzzleAnswer given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Motion/TraceVectorsTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with TejaratShayan\\Kelid\\Risk\\RiskAssessment will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: tests/Risk/RiskTest.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: tests/Support/AnswerSolutions.php

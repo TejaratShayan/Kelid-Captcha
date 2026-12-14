@@ -79,4 +79,165 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
+        # The runner image ships a PHP: keep this job on the Node server only. The PHP server has
+        # its own job below (php-e2e).
+        env:
+          KELID_E2E_PHP: 'off'
         run: npm run test:e2e
+
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+
+    defaults:
+      run:
+        working-directory: packages/kelid-php
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: kelid
+          POSTGRES_DB: kelid_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: kelid
+          MYSQL_DATABASE: kelid_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pkelid"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # The store contract tests for these backends run only when the variables are set
+      # (tests/Store/Support/TestConnections.php); SQLite and the memory store need nothing.
+      KELID_TEST_PGSQL_DSN: 'pgsql:host=127.0.0.1;port=5432;dbname=kelid_test'
+      KELID_TEST_PGSQL_USER: postgres
+      KELID_TEST_PGSQL_PASSWORD: kelid
+      KELID_TEST_MYSQL_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=kelid_test;charset=utf8mb4'
+      KELID_TEST_MYSQL_USER: root
+      KELID_TEST_MYSQL_PASSWORD: kelid
+      KELID_TEST_REDIS_URL: 'redis://127.0.0.1:6379/0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, pdo_pgsql, pdo_mysql, redis, zlib, mbstring, intl
+          coverage: none
+          tools: composer:v2
+          ini-values: memory_limit=1G
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Get Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('packages/kelid-php/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-${{ matrix.php }}-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Code style (php-cs-fixer)
+        run: composer cs
+
+      - name: Static analysis (PHPStan, level max)
+        run: composer analyse
+
+      # PHP 8.3 only: the tests that compare against the real Node library (interop in both
+      # directions, the web client's own code) need Node and the built packages; on the other
+      # versions they skip themselves. Built before the test run so that they execute.
+      - name: Set up Node (for the Node-backed tests)
+        if: matrix.php == '8.3'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Build the Node library and the web element
+        if: matrix.php == '8.3'
+        working-directory: ${{ github.workspace }}
+        run: |
+          npm ci
+          npm run build -w @tejaratshayan/kelid -w @tejaratshayan/kelid-web
+
+      - name: Tests (PHPUnit; PostgreSQL, MySQL and Redis contract tests included)
+        run: composer test
+
+      # Golden vectors: regenerates them with the Node library and fails when the committed
+      # tests/Fixtures are stale. Path filters are deliberately not used on this workflow.
+      - name: Golden-vector freshness
+        if: matrix.php == '8.3'
+        run: node tools/check-fixtures-fresh.mjs
+
+  php-e2e:
+    name: E2E (PHP server, Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, zlib, mbstring, intl
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # playwright.config.ts starts `php -S` for examples/php (it finds php on the PATH) and the
+      # php project drives the real <kelid-captcha> element against it.
+      - name: Run the PHP end-to-end tests
+        run: npx playwright test --project=php
+
+# Packagist is NOT published from this workflow, and no job here can publish. Publishing
+# tejaratshayan/kelid is a manual decision, kept disabled on purpose: the package lives in
+# packages/kelid-php, so it needs a read-only split repository that Packagist can read. When that
+# is decided, submit the split repository at https://packagist.org/packages/submit and add its
+# webhook; versions come from git tags. See packages/kelid-php/README.md ("Publishing to Packagist").
