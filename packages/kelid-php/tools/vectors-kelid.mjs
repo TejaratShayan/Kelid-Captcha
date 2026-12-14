@@ -703,11 +703,14 @@ for (const v of [0, -0, 1, -1, 0.1, 0.2, 0.1 + 0.2, 1 / 3, 2 / 3, 1e20, 1e21, 1.
   }
   for (let i = 0; i < 1500; i += 1) {
     // Human-scale numbers: pixels, tolerances, scales and angles with few digits.
+    // Powers of ten come from parsed literals (`1e-5`), which are correctly rounded everywhere: V8's
+    // `10 ** n` uses the platform's pow and can differ in the last bit between Windows and Linux.
+    const ten = (n) => Number(`1e${n}`);
     const base = (r() / 0x1_0000_0000) * 1000;
-    pushNumber(Math.round(base * 10 ** (i % 4)) / 10 ** (i % 4));
+    pushNumber(Math.round(base * ten(i % 4)) / ten(i % 4));
     pushNumber(base);
-    pushNumber(base * 10 ** (-(i % 12)));
-    pushNumber(base * 10 ** (i % 24));
+    pushNumber(base * ten(-(i % 12)));
+    pushNumber(base * ten(i % 24));
   }
 }
 
