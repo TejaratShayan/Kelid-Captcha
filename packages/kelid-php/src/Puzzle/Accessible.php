@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TejaratShayan\Kelid\Puzzle;
 
 use TejaratShayan\Kelid\Random\RandomInterface;
+use TejaratShayan\Kelid\Support\JsLowerCase;
 
 /**
  * Opt-in non-visual text/spoken challenge for screen-reader and low-vision users. It relies on
@@ -65,7 +66,7 @@ final class Accessible
 
     private static function lowercase(string $text): string
     {
-        return function_exists('mb_strtolower') ? mb_strtolower($text, 'UTF-8') : strtolower($text);
+        return JsLowerCase::of($text);
     }
 
     public static function generate(RandomInterface $random): AccessibleChallenge

@@ -16,6 +16,7 @@ use TejaratShayan\Kelid\Risk\RiskContext;
 use TejaratShayan\Kelid\Risk\RiskKeys;
 use TejaratShayan\Kelid\Store\KeyHash;
 use TejaratShayan\Kelid\Store\StoreInterface;
+use TejaratShayan\Kelid\Support\JsLowerCase;
 use Throwable;
 
 /**
@@ -205,7 +206,7 @@ final class Clearance
             ($this->family)($scope->action),
             $scope->deviceId,
             IpPrefix::of($scope->ip),
-            $scope->subject === null ? '-' : mb_strtolower(RiskKeys::trim($scope->subject), 'UTF-8'),
+            $scope->subject === null ? '-' : JsLowerCase::of(RiskKeys::trim($scope->subject)),
         ]));
     }
 

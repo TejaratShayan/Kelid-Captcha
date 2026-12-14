@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TejaratShayan\Kelid\Risk;
 
 use Normalizer;
+use TejaratShayan\Kelid\Support\JsLowerCase;
 
 /** Who is acting. The address is required; the rest sharpens the picture when known. */
 final readonly class RiskKeys
@@ -36,7 +37,7 @@ final readonly class RiskKeys
             return null;
         }
 
-        return mb_strtolower(self::trim(self::normalize(mb_scrub($value, 'UTF-8'))), 'UTF-8');
+        return JsLowerCase::of(self::trim(self::normalize(mb_scrub($value, 'UTF-8'))));
     }
 
     private static function normalize(string $text): string
