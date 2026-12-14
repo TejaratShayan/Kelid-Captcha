@@ -1,6 +1,6 @@
 {
   "name": "@tejaratshayan/kelid",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Self-hosted puzzle captcha for Node.js: raster puzzles, proof of work and a motion check, with no runtime dependencies.",
   "keywords": [
     "captcha",

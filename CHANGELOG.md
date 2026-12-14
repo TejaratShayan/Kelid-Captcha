@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.2.1 (2026-12-14)
+
+Security and bug-fix release of `@tejaratshayan/kelid` (the web element is unchanged and released
+in lockstep), plus the new PHP port.
+
+- New package `packages/kelid-php` (Composer: `tejaratshayan/kelid`, PHP 8.2+): the PHP port of the
+  server library, a drop-in backend for the unchanged `<kelid-captcha>` element. All eleven puzzle
+  types, HMAC-protected single-use challenges, proof of work, motion check, the checkbox level, rate
+  limiting, risk scoring, clearance with the costly-action budget and the out-of-band pass, with
+  stores for Redis/Valkey (phpredis, Predis), PostgreSQL, MySQL/MariaDB and SQLite (PDO) and memory.
+  Framework-free HTTP helpers plus PSR-7 / PSR-15 classes; Laravel guide included.
+- PHP parity: golden vectors generated from the Node library (`tools/vectors-*.mjs`, freshness check
+  `tools/check-fixtures-fresh.mjs`), challenges verify in both directions, drawing is pixel-identical
+  where Node is deterministic. Not ported on purpose: the worker pool and queue (a PHP request draws
+  synchronously).
+- Example `examples/php` (built-in server, SQLite store, risk login, checkbox, costly action,
+  out-of-band pass) and a Playwright `php` project that solves slider, odd and rotate puzzles through
+  the real element against it.
+- CI: a `php` job (PHP 8.2, 8.3, 8.4 with PostgreSQL, MySQL and Redis services) and a `php-e2e` job.
+  Publishing to Packagist is manual and not automated.
+- Security: a stored challenge record whose `level` is an inherited object key (`constructor`,
+  `__proto__`) is refused as tampered instead of being compared as `undefined`; a stored record that
+  parses to `null` or a non-object is refused like any corrupted record instead of throwing.
+- Fixed: the costly-action budget of a clearance is keyed by a unique grant generation (an atomic
+  counter next to the clearance record), not the grant time in milliseconds, so two grants in the
+  same millisecond no longer share a budget. Records written before this change keep working.
+- Fixed: a non-numeric cluster failure counter in the store no longer turns the attack-window sum
+  into `NaN` and silently disables attack mode; it counts as zero and goes to `onError`.
+- Fixed: misleading comments in the `odd` and `gobang` puzzle generators. The PHP port mirrors all of this.
+
 ## 0.2.0 (2026-12-13)
 
 First release on npm, as `@tejaratshayan/kelid` and `@tejaratshayan/kelid-web` (formerly `kelid`

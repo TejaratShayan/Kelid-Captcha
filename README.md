@@ -272,7 +272,7 @@ Or one file, no build step (served from npm through a CDN, or copy
 ```html
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.2.0/dist/kelid.min.js"
+  src="https://cdn.jsdelivr.net/npm/@tejaratshayan/kelid-web@0.2.1/dist/kelid.min.js"
 ></script>
 <kelid-captcha id="captcha" endpoint="/kelid/challenge" action="contact"></kelid-captcha>
 <script type="module">
