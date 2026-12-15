@@ -113,7 +113,7 @@ function checkCheckbox(
 ): string | null {
   const { click } = input;
   if (click === undefined) return 'no-click';
-  if (trace.length < limits.minCheckboxSamples) return 'too-few-samples';
+  if (trace.length === 0 || trace.length < limits.minCheckboxSamples) return 'too-few-samples';
   const finding = checkMotion(trace, {
     ...limits,
     minDragSamples: limits.minCheckboxSamples,
@@ -190,7 +190,7 @@ function pathLength(trace: readonly TraceSample[]): number {
 
 /** Does the motion look like a hand (timing, speed, jitter)? Shared by every dragging puzzle. */
 function checkMotion(trace: readonly TraceSample[], limits: TraceLimits): string | null {
-  if (trace.length < limits.minDragSamples) return 'too-few-samples';
+  if (trace.length === 0 || trace.length < limits.minDragSamples) return 'too-few-samples';
   const first = trace[0] as TraceSample;
   const last = trace[trace.length - 1] as TraceSample;
   const duration = last.t - first.t;
@@ -231,7 +231,7 @@ function checkKeys(
   trace: readonly TraceSample[],
   limits: TraceLimits,
 ): string | null {
-  if (trace.length < limits.minKeySamples) return 'too-few-samples';
+  if (trace.length === 0 || trace.length < limits.minKeySamples) return 'too-few-samples';
   const first = trace[0] as TraceSample;
   const last = trace[trace.length - 1] as TraceSample;
   if (last.t - first.t < limits.minDragDurationMs) return 'too-fast';

@@ -24,6 +24,17 @@ function setup(extra: Partial<Parameters<typeof createKelid>[0]> = {}) {
 }
 
 describe('configuration', () => {
+  it('rejects a negative or NaN minSolveMs', () => {
+    for (const minSolveMs of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => createKelid({ secret: SECRET, store: memoryStore(), minSolveMs })).toThrow(
+        /minSolveMs/,
+      );
+    }
+    expect(() =>
+      createKelid({ secret: SECRET, store: memoryStore(), minSolveMs: 0 }),
+    ).not.toThrow();
+  });
+
   it('rejects a short secret and nonsense options', () => {
     const store = memoryStore();
     expect(() => createKelid({ secret: 'short', store })).toThrow(/secret/);

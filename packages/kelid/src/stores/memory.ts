@@ -3,7 +3,11 @@ import type { KelidStore } from '../store.js';
 export interface MemoryStoreOptions {
   /** Clock in milliseconds (tests). Default `Date.now`. */
   readonly clock?: () => number;
-  /** Most keys held at once; the oldest expiry is evicted beyond it. Default 100 000. */
+  /**
+   * Most keys held at once; beyond it the least recently written key is evicted (every write
+   * moves its key to the back, like the PHP store), so keys that are still being updated stay.
+   * Default 100 000.
+   */
   readonly maxKeys?: number;
 }
 
@@ -39,17 +43,31 @@ export function memoryStore(
     return entry;
   };
 
-  /** Occasional sweep so abandoned keys do not pile up, plus the hard cap. */
-  const housekeeping = (): void => {
-    operations += 1;
-    if (operations % 256 !== 0 && entries.size <= maxKeys) return;
-    const now = clock();
-    for (const [key, entry] of entries) if (entry.expiresAt <= now) entries.delete(key);
+  /**
+   * Every write goes through here: the key moves to the back of the map (Map keeps insertion
+   * order), so the head is always the least recently written key and the cap evicts from there in
+   * O(1).
+   */
+  const put = (key: string, entry: Entry): void => {
+    entries.delete(key);
+    entries.set(key, entry);
     while (entries.size > maxKeys) {
       const oldest = entries.keys().next();
       if (oldest.done === true) break;
       entries.delete(oldest.value);
     }
+  };
+
+  /**
+   * Amortised sweep of expired entries so abandoned keys do not pile up: a full pass every
+   * max(1024, size) operations, so the cost per operation stays constant however large the map is.
+   */
+  const housekeeping = (): void => {
+    operations += 1;
+    if (operations < Math.max(1024, entries.size)) return;
+    operations = 0;
+    const now = clock();
+    for (const [key, entry] of entries) if (entry.expiresAt <= now) entries.delete(key);
   };
 
   const store: KelidStore & { readonly size: number } = {
@@ -59,7 +77,7 @@ export function memoryStore(
     set(key, value, ttlSeconds, opts) {
       housekeeping();
       if (opts?.nx === true && live(key) !== undefined) return Promise.resolve(false);
-      entries.set(key, { kind: 'value', value, expiresAt: clock() + ttlSeconds * 1000 });
+      put(key, { kind: 'value', value, expiresAt: clock() + ttlSeconds * 1000 });
       return Promise.resolve(true);
     },
     get(key) {
@@ -90,9 +108,10 @@ export function memoryStore(
       const entry = live(key);
       if (entry?.kind === 'counter') {
         entry.value += 1;
+        put(key, entry);
         return Promise.resolve(entry.value);
       }
-      entries.set(key, { kind: 'counter', value: 1, expiresAt: clock() + ttlSeconds * 1000 });
+      put(key, { kind: 'counter', value: 1, expiresAt: clock() + ttlSeconds * 1000 });
       return Promise.resolve(1);
     },
     windowHit(key, nowMs, windowMs, limit) {
@@ -100,10 +119,10 @@ export function memoryStore(
       let entry = live(key);
       if (entry?.kind !== 'window') {
         entry = { kind: 'window', events: [], expiresAt: nowMs + windowMs };
-        entries.set(key, entry);
       }
       const events = entry.events.filter((at) => at > nowMs - windowMs);
       entry.events = events;
+      put(key, entry);
       if (events.length >= limit) {
         const oldest = events[0] ?? nowMs;
         return Promise.resolve({
@@ -121,7 +140,6 @@ export function memoryStore(
       let entry = live(key);
       if (entry?.kind !== 'window') {
         entry = { kind: 'window', events: [], expiresAt: nowMs + retainMs };
-        entries.set(key, entry);
       }
       entry.events.push(nowMs);
       entry.events = entry.events
@@ -129,6 +147,7 @@ export function memoryStore(
         .filter((at) => at > nowMs - retainMs)
         .slice(-maxEntries);
       entry.expiresAt = nowMs + retainMs;
+      put(key, entry);
       return Promise.resolve();
     },
     windowCount(key, sinceMs) {
@@ -141,10 +160,10 @@ export function memoryStore(
       let entry = live(key);
       if (entry?.kind !== 'set') {
         entry = { kind: 'set', members: new Set(), expiresAt: 0 };
-        entries.set(key, entry);
       }
       if (entry.members.has(member) || entry.members.size < cap) entry.members.add(member);
       entry.expiresAt = clock() + ttlSeconds * 1000;
+      put(key, entry);
       return Promise.resolve(entry.members.size);
     },
     distinctCount(key) {

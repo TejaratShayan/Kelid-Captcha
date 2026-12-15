@@ -288,9 +288,12 @@ export class KelidCaptchaElement extends HTMLElement {
 
   async #toggleAccessible(): Promise<void> {
     if (this.#state === 'loading' || this.#state === 'solving') return;
-    this.#accessibleMode = !this.#accessibleMode;
+    const previous = this.#accessibleMode;
+    this.#accessibleMode = !previous;
     this.#solution = undefined;
-    await this.#load({});
+    // If the other mode cannot be loaded (rate limit, disabled on the server), go back to the mode
+    // the user came from, so Retry offers that puzzle again instead of failing the same way.
+    await this.#load({ revertAccessibleTo: previous });
   }
 
   /**
@@ -405,6 +408,7 @@ export class KelidCaptchaElement extends HTMLElement {
   async #load(options: {
     avoid?: KelidType | undefined;
     notice?: Notice | undefined;
+    revertAccessibleTo?: boolean | undefined;
   }): Promise<void> {
     this.#cancelAll();
     const sequence = this.#sequence;
@@ -446,6 +450,8 @@ export class KelidCaptchaElement extends HTMLElement {
       this.#render();
     } catch (error) {
       if (sequence !== this.#sequence || controller.signal.aborted) return;
+      if (options.revertAccessibleTo !== undefined)
+        this.#accessibleMode = options.revertAccessibleTo;
       this.#fail(error);
     }
   }

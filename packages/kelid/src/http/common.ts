@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 import type { Gate } from '../gate.js';
 import { KelidGateError } from '../gate.js';
 import type { Kelid } from '../kelid.js';
@@ -141,12 +143,39 @@ export interface RequestLike {
  */
 export function clientIp(request: RequestLike, options: { trustProxy?: boolean } = {}): string {
   if (options.trustProxy === true) {
-    const forwarded = request.headers['x-forwarded-for'];
-    const value = Array.isArray(forwarded) ? forwarded.join(',') : forwarded;
-    const last = value?.split(',').at(-1)?.trim();
-    if (last !== undefined && last !== '') return last;
+    const forwarded = forwardedClientIp(request.headers['x-forwarded-for']);
+    if (forwarded !== undefined) return forwarded;
   }
   return request.ip ?? request.socket?.remoteAddress ?? 'unknown';
+}
+
+/**
+ * The address in the right-most `X-Forwarded-For` entry (the one your own proxy appended), or
+ * `undefined` when it is not an IP address (junk, a host name, an empty entry), so callers fall back
+ * to the connection address. `ip:port` and `[ipv6]:port` forms are reduced to the address.
+ * Mirrors the PHP `ClientIp`.
+ */
+export function forwardedClientIp(
+  header: string | readonly string[] | undefined,
+): string | undefined {
+  if (header === undefined) return undefined;
+  const joined = typeof header === 'string' ? header : header.join(',');
+  let entry = joined.split(',').at(-1)?.trim() ?? '';
+  if (entry === '') return undefined;
+  const bracketed = /^\[([0-9a-fA-F:.]+)\](?::\d{1,5})?$/.exec(entry);
+  const withPort = /^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.exec(entry);
+  entry = bracketed?.[1] ?? withPort?.[1] ?? entry;
+  return !entry.includes('%') && isIP(entry) !== 0 ? entry : undefined;
+}
+
+/**
+ * Gate outcome for a response status: 2xx/3xx success, 401/403/422 failure, anything else
+ * (400, 404, 409, 429, 5xx...) is not evidence either way and reports nothing.
+ */
+export function outcomeOfStatus(status: number): 'success' | 'failure' | undefined {
+  if (status >= 200 && status < 400) return 'success';
+  if (status === 401 || status === 403 || status === 422) return 'failure';
+  return undefined;
 }
 
 export function userAgentOf(request: RequestLike): string | undefined {

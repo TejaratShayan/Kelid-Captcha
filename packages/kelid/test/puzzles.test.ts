@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { inflateSync } from 'node:zlib';
 import { KelidError } from '../src/types.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { angleDistance, isPuzzleAnswerCorrect } from '../src/puzzle/answer-check.js';
 import { generateGobang } from '../src/puzzle/gobang.js';
 import {
@@ -23,6 +26,7 @@ import { generateSlider } from '../src/puzzle/slider.js';
 import { generateSwap, SWAP_COLUMNS, SWAP_ROWS } from '../src/puzzle/swap.js';
 import { SCENE_FAMILIES, paintBackground } from '../src/puzzle/scene.js';
 import { Raster } from '../src/puzzle/raster.js';
+import { SeededRng } from './support.js';
 import { ICON_KINDS } from '../src/puzzle/shapes.js';
 import type { GeneratedPuzzle } from '../src/puzzle/types.js';
 
@@ -72,7 +76,8 @@ describe.each(Object.entries(generators))('%s puzzle', (name, generate) => {
   });
 
   it('randomises everything: images and answers differ between puzzles', () => {
-    const puzzles = Array.from({ length: 12 }, () => generate(new Rng()));
+    // Seeded per puzzle, so the answer-variety bound cannot fail by chance.
+    const puzzles = Array.from({ length: 12 }, (_, index) => generate(new SeededRng(index + 1)));
     expect(new Set(puzzles.map((p) => p.image.toString('base64'))).size).toBe(12);
     expect(new Set(puzzles.map((p) => JSON.stringify(p.answer))).size).toBeGreaterThan(8);
   });
@@ -323,9 +328,11 @@ describe('scene families and glyphs', () => {
   });
 
   it('shows a wide variety of families across puzzles', () => {
+    // Seeded: with a fresh CSPRNG, 120 draws miss one of the families about 2% of the time.
+    const rng = new SeededRng(0xfa_31_1e5);
     const seen = new Set<string>();
     for (let index = 0; index < 120; index += 1) {
-      seen.add(paintBackground(new Raster(24, 16), new Rng()));
+      seen.add(paintBackground(new Raster(24, 16), rng));
     }
     expect(seen.size).toBe(SCENE_FAMILIES.length);
   });
@@ -376,4 +383,36 @@ describe('PuzzleGenerator', () => {
     expect(customRendererCalls).toBe(1);
     await generator.close();
   });
+});
+
+describe('worker pool recovery', () => {
+  const built = new URL('../dist/puzzle/worker.js', import.meta.url);
+
+  it.skipIf(!existsSync(fileURLToPath(built)))(
+    'replaces a worker that died, rejects only its job and keeps serving',
+    async () => {
+      const { PuzzleGenerator: Built } = (await import(
+        new URL('../dist/puzzle/puzzle-generator.js', import.meta.url).href
+      )) as { PuzzleGenerator: typeof PuzzleGenerator };
+      const generator = new Built({ workers: 1 });
+      expect(generator.workerCount).toBe(1);
+      // Kill the worker the moment it gets its first job (as an out-of-memory crash would).
+      const spy = vi.spyOn(Worker.prototype, 'postMessage').mockImplementationOnce(function (
+        this: Worker,
+      ) {
+        void this.terminate();
+      });
+      try {
+        await expect(generator.generate('slider')).rejects.toThrow();
+        // The slot was released and a fresh worker is in the pool: the next job completes.
+        const puzzle = await generator.generate('slider');
+        expect(puzzle.image.length).toBeGreaterThan(0);
+        expect(generator.workerCount).toBe(1);
+      } finally {
+        spy.mockRestore();
+        await generator.close();
+      }
+    },
+    20_000,
+  );
 });

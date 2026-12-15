@@ -204,6 +204,52 @@ jobs:
         if: matrix.php == '8.3'
         run: node tools/check-fixtures-fresh.mjs
 
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/kelid-go
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: kelid
+          POSTGRES_DB: kelid_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: packages/kelid-go/go.mod
+          cache-dependency-path: packages/kelid-go/go.sum
+
+      - name: Formatting (gofmt)
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Lint (golangci-lint)
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.16.0
+          working-directory: packages/kelid-go
+
+      # Every puzzle, motion, risk, gate and kelid vector shared with the Node and PHP ports, plus
+      # the pgstore contract against a real PostgreSQL; -race covers the generator and stores.
+      - name: Tests (race, PostgreSQL store included)
+        env:
+          KELID_TEST_DATABASE_URL: postgres://postgres:kelid@localhost:5432/kelid_test?sslmode=disable
+        run: go test -race -count=1 ./...
+
   php-e2e:
     name: E2E (PHP server, Chromium)
     runs-on: ubuntu-latest

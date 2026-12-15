@@ -1,7 +1,9 @@
 export {
   clientIp,
   errorResponse,
+  forwardedClientIp,
   handleChallengeRequest,
+  outcomeOfStatus,
   parseSignals,
   userAgentOf,
   type ChallengeHandlerOptions,

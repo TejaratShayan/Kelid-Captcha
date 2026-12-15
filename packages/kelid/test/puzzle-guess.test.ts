@@ -5,7 +5,6 @@ import { generateIcons } from '../src/puzzle/icons.js';
 import { generateKeypath } from '../src/puzzle/keypath.js';
 import { generateOdd } from '../src/puzzle/odd.js';
 import { generatePair } from '../src/puzzle/pair.js';
-import { Rng } from '../src/puzzle/rng.js';
 import { generateRing } from '../src/puzzle/ring.js';
 import { generateRotate } from '../src/puzzle/rotate.js';
 import { generateScale } from '../src/puzzle/scale.js';
@@ -14,14 +13,16 @@ import { generateSlider } from '../src/puzzle/slider.js';
 import { generateSwap } from '../src/puzzle/swap.js';
 import type { GeneratedPuzzle } from '../src/puzzle/types.js';
 import type { KelidSolution } from '../src/types.js';
+import { SeededRng } from './support.js';
 
 /**
  * Blind-guess odds: a bot that never looks at the picture and submits answers drawn from the
  * whole input space the real widget offers, or one fixed answer for every puzzle. The measured
  * rates are the per-attempt success of such a bot; each bound is a regression guard with a margin
- * over the expected value.
+ * over the expected value. The stream is seeded so a run is reproducible: the bounds are judged on
+ * the same sample every time instead of failing at random when a run lands on a bound.
  */
-const rng = new Rng();
+const rng = new SeededRng(0x5eed_0b1d);
 const PUZZLES = 40;
 const GUESSES = 250;
 /** Scale slider range of the widget (packages/web/src/puzzles/scale.ts). */

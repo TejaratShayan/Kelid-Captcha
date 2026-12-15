@@ -6,6 +6,7 @@ import {
   clientIp,
   errorResponse,
   handleChallengeRequest,
+  outcomeOfStatus,
   parseSignals,
   type RequestLike,
   userAgentOf,
@@ -77,7 +78,7 @@ export interface KelidGateMiddlewareOptions {
   readonly trustProxy?: boolean;
   /**
    * Report the outcome automatically from the response status: 2xx/3xx = success, 401/403/422 =
-   * failure. Off by default; call `gate.recordOutcome` yourself when "failure" is business logic
+   * failure, any other status (400, 404, 409, 429, 5xx) reports nothing. Off by default; call `gate.recordOutcome` yourself when "failure" is business logic
    * (a wrong password is a 200 or 401 depending on your API).
    */
   readonly recordOutcome?: boolean;
@@ -105,13 +106,11 @@ export function kelidGate(options: KelidGateMiddlewareOptions): ExpressMiddlewar
     options.gate.enforce(request).then(
       (result) => {
         req.kelid = result;
-        if (options.recordOutcome === true && req.on !== undefined) {
-          (res as unknown as { on(event: string, fn: () => void): void }).on('finish', () => {
+        if (options.recordOutcome === true) {
+          (res as unknown as { on?(event: string, fn: () => void): void }).on?.('finish', () => {
             const status = (res as unknown as { statusCode?: number }).statusCode ?? 200;
-            void options.gate.recordOutcome(
-              request,
-              [401, 403, 422].includes(status) ? 'failure' : 'success',
-            );
+            const outcome = outcomeOfStatus(status);
+            if (outcome !== undefined) void options.gate.recordOutcome(request, outcome);
           });
         }
         next();

@@ -11,3 +11,5 @@ examples/php/composer.json
 packages/kelid-php/tests/Fixtures
 packages/kelid-php/tools
 packages/kelid-php/.tmp
+# Go port: formatted by gofmt; its JSON is a byte-exact copy of the reference data
+packages/kelid-go

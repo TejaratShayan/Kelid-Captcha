@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+- New package `packages/kelid-go` (module `github.com/TejaratShayan/Kelid-Captcha/packages/kelid-go`,
+  Go 1.25+): the Go port of the server library, a drop-in backend for the unchanged
+  `<kelid-captcha>` element. All eleven puzzle types draw byte-identical pictures to the Node
+  library (every shared puzzle vector), and the motion check, proof of work, single-use HMAC
+  challenges, risk scoring, rate limits, solve clearance, the gate and the HTTP endpoint pass every
+  shared risk, gate, kelid and PHP-issued vector. Stores: memory and PostgreSQL (`pgx`). Picture
+  parity is verified on amd64.
+
+Bug fixes in `@tejaratshayan/kelid` and the `<kelid-captcha>` element.
+
+- Fixed: the memory store evicted by oldest insertion, so long-lived hot keys (`risk:fail:*`,
+  `rl:*`) went first, and once full every write swept the whole map (about 2 ms per write at 100k
+  keys). It now evicts the least recently written key from the head in O(1) (every write moves its
+  key to the back, as in the PHP store) and sweeps expired entries on an amortised schedule.
+- Fixed: with `trustProxy`, the right-most `X-Forwarded-For` entry was used verbatim, so
+  `1.2.3.4:51234`, `[::1]:80` or junk became the client key and limits never accumulated. The port
+  and brackets are stripped, the result must be an IP address (else the connection address is
+  used), as in PHP `ClientIp`. One helper (`forwardedClientIp`) serves the Express, Fastify and Web
+  adapters.
+- Fixed: `kelidGate({ recordOutcome: true })` reported `success` for every status except
+  401/403/422, so a 400/404/409/429/5xx answer to bad credentials wiped the account's failure
+  history and trusted the device. Now 2xx/3xx is success, 401/403/422 is failure, anything else
+  reports nothing.
+- Fixed (web): when loading the accessible challenge failed (429, or 400 when disabled), the
+  element stayed in accessible mode and Retry failed the same way. It now returns to the mode the
+  user came from and announces the error.
+- Fixed: a trace check with a minimum-samples limit set to 0 threw on an empty trace; it returns
+  `too-few-samples`.
+- Fixed: a pool worker that errored or exited stayed in the pool and later jobs never resolved. The
+  dead worker is replaced (a bounded number of times, then generation falls back to the main
+  thread) and its slot released.
+- Fixed: `createKelid` rejects a negative, `NaN` or infinite `minSolveMs` (as PHP does for
+  negative values).
+- Docs: `consumeAll` is not atomic across rules; rules before the refusing one have counted the
+  event.
+
 ## 0.2.1 (2026-12-14)
 
 Security and bug-fix release of `@tejaratshayan/kelid` (the web element is unchanged and released
