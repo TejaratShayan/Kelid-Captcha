@@ -26,6 +26,7 @@ import { generateSlider } from '../src/puzzle/slider.js';
 import { generateSwap, SWAP_COLUMNS, SWAP_ROWS } from '../src/puzzle/swap.js';
 import { SCENE_FAMILIES, paintBackground } from '../src/puzzle/scene.js';
 import { Raster } from '../src/puzzle/raster.js';
+import { SeededRng } from './support.js';
 import { ICON_KINDS } from '../src/puzzle/shapes.js';
 import type { GeneratedPuzzle } from '../src/puzzle/types.js';
 
@@ -75,7 +76,8 @@ describe.each(Object.entries(generators))('%s puzzle', (name, generate) => {
   });
 
   it('randomises everything: images and answers differ between puzzles', () => {
-    const puzzles = Array.from({ length: 12 }, () => generate(new Rng()));
+    // Seeded per puzzle, so the answer-variety bound cannot fail by chance.
+    const puzzles = Array.from({ length: 12 }, (_, index) => generate(new SeededRng(index + 1)));
     expect(new Set(puzzles.map((p) => p.image.toString('base64'))).size).toBe(12);
     expect(new Set(puzzles.map((p) => JSON.stringify(p.answer))).size).toBeGreaterThan(8);
   });
@@ -326,9 +328,11 @@ describe('scene families and glyphs', () => {
   });
 
   it('shows a wide variety of families across puzzles', () => {
+    // Seeded: with a fresh CSPRNG, 120 draws miss one of the families about 2% of the time.
+    const rng = new SeededRng(0xfa_31_1e5);
     const seen = new Set<string>();
     for (let index = 0; index < 120; index += 1) {
-      seen.add(paintBackground(new Raster(24, 16), new Rng()));
+      seen.add(paintBackground(new Raster(24, 16), rng));
     }
     expect(seen.size).toBe(SCENE_FAMILIES.length);
   });
