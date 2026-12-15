@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type { KelidChallenge, KelidSolution, KelidType } from '../src/types.js';
 import type { GeneratedPuzzle } from '../src/puzzle/types.js';
+import { Rng } from '../src/puzzle/rng.js';
 import { humanDrag, humanTaps } from './trace-fixtures.js';
 
 export const SECRET = 'test-secret-of-sufficient-length-000';
@@ -294,4 +295,25 @@ export async function solve(
     ...(trace !== undefined && { trace }),
     ...overrides,
   };
+}
+
+/**
+ * A reproducible Rng (mulberry32, the generator of the golden vectors in
+ * packages/kelid-php/tools/lib/seeded-rng.mjs) for statistical tests: their bounds are regression
+ * guards, and with the OS CSPRNG a run could land on a bound by chance alone.
+ */
+export class SeededRng extends Rng {
+  #a: number;
+
+  constructor(seed: number) {
+    super();
+    this.#a = seed >>> 0;
+  }
+
+  override float(): number {
+    this.#a = (this.#a + 0x6d2b79f5) | 0;
+    let t = Math.imul(this.#a ^ (this.#a >>> 15), 1 | this.#a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
+  }
 }
