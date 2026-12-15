@@ -39,7 +39,10 @@ export interface RateLimiter<R extends string> {
    * counted, so a client that keeps hammering does not extend its own lock-out.
    */
   consume(rule: R, key: string): Promise<RateLimitResult>;
-  /** Consumes every pair in order and stops at the first refusal. */
+  /**
+   * Consumes every pair in order and stops at the first refusal. Not atomic across rules: the
+   * pairs before the refusing one have already counted this event (the store cannot undo a count).
+   */
   consumeAll(pairs: readonly (readonly [R, string | undefined])[]): Promise<RateLimitResult>;
 }
 

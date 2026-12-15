@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   clientIp,
   createGate,
   createKelid,
   createRisk,
+  forwardedClientIp,
   handleChallengeRequest,
   kelidExpress,
   kelidFastify,
@@ -12,6 +13,7 @@ import {
   kelidWeb,
   kelidWebGate,
   memoryStore,
+  outcomeOfStatus,
   parseSignals,
 } from '../src/index.js';
 import type { ExpressRequest, ExpressResponse } from '../src/index.js';
@@ -64,6 +66,63 @@ describe('handleChallengeRequest', () => {
     expect(clientIp(req)).toBe('10.0.0.1');
     expect(clientIp(req, { trustProxy: true })).toBe('7.7.7.7');
   });
+
+  it('reduces the trusted X-Forwarded-For entry to an IP address, or falls back to the socket', () => {
+    const forwarded = (value: string | string[] | undefined) =>
+      clientIp({ ip: '10.0.0.1', headers: { 'x-forwarded-for': value } }, { trustProxy: true });
+    expect(forwarded('1.2.3.4')).toBe('1.2.3.4');
+    expect(forwarded('9.9.9.9, 1.2.3.4:51234')).toBe('1.2.3.4');
+    expect(forwarded('[::1]:80')).toBe('::1');
+    expect(forwarded('[2001:db8::1]')).toBe('2001:db8::1');
+    expect(forwarded('2001:db8::1')).toBe('2001:db8::1');
+    expect(forwarded(['5.5.5.5', '6.6.6.6'])).toBe('6.6.6.6');
+    expect(forwarded(' 1.2.3.4 ')).toBe('1.2.3.4');
+    // Junk never becomes the key: the connection address is used.
+    for (const junk of [
+      'not-an-ip',
+      'example.com',
+      '999.1.1.1',
+      '1.2.3.4:99999x',
+      '',
+      '1.2.3.4,',
+      'fe80::1%eth0',
+      '[::1',
+      undefined,
+    ]) {
+      expect(forwarded(junk)).toBe('10.0.0.1');
+    }
+    expect(forwardedClientIp('1.2.3.4:80')).toBe('1.2.3.4');
+    expect(forwardedClientIp('junk')).toBeUndefined();
+    expect(
+      clientIp(
+        { headers: { 'x-forwarded-for': 'junk' }, socket: { remoteAddress: '8.8.8.8' } },
+        { trustProxy: true },
+      ),
+    ).toBe('8.8.8.8');
+  });
+
+  it('the Web adapter uses the same address rules', async () => {
+    const { gate } = setup();
+    const seen: (string | undefined)[] = [];
+    const spyGate = {
+      ...gate,
+      enforce: (request: { keys: { ip?: string } }) => {
+        seen.push(request.keys.ip);
+        return Promise.reject(new Error('stop'));
+      },
+    };
+    const run = async (header: string) => {
+      const check = kelidWebGate({ gate: spyGate as never, action: 'login', trustProxy: true });
+      await check(
+        new Request('https://example.test/x', { headers: { 'X-Forwarded-For': header } }),
+        {},
+      ).catch(() => undefined);
+    };
+    await run('1.2.3.4:51234');
+    await run('[::1]:80');
+    await run('junk');
+    expect(seen).toEqual(['1.2.3.4', '::1', 'unknown']);
+  });
 });
 
 function fakeRes() {
@@ -86,6 +145,47 @@ function fakeRes() {
   };
   return res;
 }
+
+describe('outcome reporting from the response status', () => {
+  it('maps 2xx/3xx to success, 401/403/422 to failure and reports nothing otherwise', () => {
+    for (const status of [200, 201, 204, 301, 302, 304, 399]) {
+      expect(outcomeOfStatus(status)).toBe('success');
+    }
+    for (const status of [401, 403, 422]) expect(outcomeOfStatus(status)).toBe('failure');
+    for (const status of [100, 400, 404, 409, 429, 500, 502, 503]) {
+      expect(outcomeOfStatus(status)).toBeUndefined();
+    }
+  });
+
+  it('kelidGate with recordOutcome reports only what the status proves', async () => {
+    const outcomes: string[] = [];
+    const stubGate = {
+      enforce: () => Promise.resolve({ ok: true }),
+      recordOutcome: vi.fn((_request: unknown, outcome: string) => {
+        outcomes.push(outcome);
+        return Promise.resolve();
+      }),
+    };
+    const guard = kelidGate({ gate: stubGate as never, action: 'login', recordOutcome: true });
+    for (const status of [200, 302, 401, 403, 422, 400, 404, 409, 429, 500]) {
+      let finish: () => void = () => undefined;
+      const res = {
+        statusCode: status,
+        on: (_event: string, fn: () => void) => void (finish = fn),
+        status: () => res,
+        set: () => res,
+        json: () => res,
+      };
+      await new Promise<void>((resolve) =>
+        guard({ headers: {}, on: () => undefined, body: {} } as never, res as never, () =>
+          resolve(),
+        ),
+      );
+      finish();
+    }
+    expect(outcomes).toEqual(['success', 'success', 'failure', 'failure', 'failure']);
+  });
+});
 
 describe('Express helpers', () => {
   it('serves the challenge route and passes everything else on', async () => {

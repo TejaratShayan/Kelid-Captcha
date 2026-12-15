@@ -218,6 +218,9 @@ export function createKelid(options: KelidOptions): Kelid {
   const store = options.store;
   const clock = options.clock ?? Date.now;
   const minSolveMs = options.minSolveMs ?? 800;
+  if (!Number.isFinite(minSolveMs) || minSolveMs < 0) {
+    throw new KelidError('minSolveMs must be a finite number, not negative', 'config');
+  }
   const checkboxEnabled = options.checkbox !== undefined && options.checkbox !== false;
   const minCheckboxMs =
     typeof options.checkbox === 'object' ? (options.checkbox.minElapsedMs ?? 400) : 400;

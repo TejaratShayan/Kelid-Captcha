@@ -92,6 +92,9 @@ export class PuzzleGenerator {
   readonly #renderers: Partial<Record<KelidType, PuzzleRenderer>> | undefined;
   readonly #pool: PoolWorker[] = [];
   #nextJobId = 1;
+  #workerUrl: URL | undefined;
+  /** Replacement workers still allowed, so a worker that dies on start cannot loop forever. */
+  #respawnBudget = 10;
   #closed = false;
 
   constructor(options: PuzzleGeneratorOptions = {}) {
@@ -113,14 +116,8 @@ export class PuzzleGenerator {
     if (canUseWorkers) {
       const workerUrl = new URL('./worker.js', import.meta.url);
       if (existsSync(fileURLToPath(workerUrl))) {
-        for (let i = 0; i < wantWorkers; i += 1) {
-          const worker = new Worker(workerUrl, {
-            workerData: { style: this.#style, locale: this.#locale },
-          });
-          // Never keep the Node.js process alive just because idle workers exist.
-          worker.unref();
-          this.#pool.push({ worker, busy: false });
-        }
+        this.#workerUrl = workerUrl;
+        for (let i = 0; i < wantWorkers; i += 1) this.#spawn();
       }
     }
     this.#concurrency = options.concurrency ?? (this.#pool.length > 0 ? this.#pool.length : 1);
@@ -164,6 +161,37 @@ export class PuzzleGenerator {
     await Promise.all(workers.map(({ worker }) => worker.terminate()));
   }
 
+  /** Starts one pool worker; a worker that errors or exits is dropped and replaced. */
+  #spawn(): void {
+    if (this.#workerUrl === undefined) return;
+    const worker = new Worker(this.#workerUrl, {
+      workerData: { style: this.#style, locale: this.#locale },
+    });
+    // Never keep the Node.js process alive just because idle workers exist.
+    worker.unref();
+    const slot: PoolWorker = { worker, busy: false };
+    this.#pool.push(slot);
+    let dead = false;
+    const onDead = (): void => {
+      if (dead) return;
+      dead = true;
+      const index = this.#pool.indexOf(slot);
+      if (index >= 0) this.#pool.splice(index, 1);
+      void worker.terminate().catch(() => undefined);
+      if (!this.#closed && this.#respawnBudget > 0) {
+        this.#respawnBudget -= 1;
+        try {
+          this.#spawn();
+        } catch {
+          // No replacement: the pool shrinks, and with it empty generation runs on the main thread.
+        }
+      }
+    };
+    // A pending job also listens (see `#runInWorker`) and rejects; this only repairs the pool.
+    worker.on('error', onDead);
+    worker.on('exit', onDead);
+  }
+
   #runInWorker(slot: PoolWorker, type: KelidType): Promise<GeneratedPuzzle> {
     slot.busy = true;
     const id = this.#nextJobId++;
@@ -172,6 +200,7 @@ export class PuzzleGenerator {
         slot.busy = false;
         slot.worker.off('message', onMessage);
         slot.worker.off('error', onError);
+        slot.worker.off('exit', onExit);
       };
       const onMessage = (msg: WorkerResponse): void => {
         if (msg.id !== id) return;
@@ -191,6 +220,11 @@ export class PuzzleGenerator {
         cleanup();
         reject(error);
       };
+      const onExit = (code: number): void => {
+        cleanup();
+        reject(new Error(`Puzzle worker exited (code ${String(code)})`));
+      };
+      slot.worker.on('exit', onExit);
       slot.worker.on('message', onMessage);
       slot.worker.on('error', onError);
       slot.worker.postMessage({ id, type });

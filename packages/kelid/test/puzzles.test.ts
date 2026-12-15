@@ -1,6 +1,9 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { inflateSync } from 'node:zlib';
 import { KelidError } from '../src/types.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { angleDistance, isPuzzleAnswerCorrect } from '../src/puzzle/answer-check.js';
 import { generateGobang } from '../src/puzzle/gobang.js';
 import {
@@ -376,4 +379,36 @@ describe('PuzzleGenerator', () => {
     expect(customRendererCalls).toBe(1);
     await generator.close();
   });
+});
+
+describe('worker pool recovery', () => {
+  const built = new URL('../dist/puzzle/worker.js', import.meta.url);
+
+  it.skipIf(!existsSync(fileURLToPath(built)))(
+    'replaces a worker that died, rejects only its job and keeps serving',
+    async () => {
+      const { PuzzleGenerator: Built } = (await import(
+        new URL('../dist/puzzle/puzzle-generator.js', import.meta.url).href
+      )) as { PuzzleGenerator: typeof PuzzleGenerator };
+      const generator = new Built({ workers: 1 });
+      expect(generator.workerCount).toBe(1);
+      // Kill the worker the moment it gets its first job (as an out-of-memory crash would).
+      const spy = vi.spyOn(Worker.prototype, 'postMessage').mockImplementationOnce(function (
+        this: Worker,
+      ) {
+        void this.terminate();
+      });
+      try {
+        await expect(generator.generate('slider')).rejects.toThrow();
+        // The slot was released and a fresh worker is in the pool: the next job completes.
+        const puzzle = await generator.generate('slider');
+        expect(puzzle.image.length).toBeGreaterThan(0);
+        expect(generator.workerCount).toBe(1);
+      } finally {
+        spy.mockRestore();
+        await generator.close();
+      }
+    },
+    20_000,
+  );
 });

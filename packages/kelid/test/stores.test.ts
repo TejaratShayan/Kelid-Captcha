@@ -22,6 +22,47 @@ describe('memory store', () => {
     for (let i = 0; i < 400; i += 1) await store.set(`k${i}`, 'v', 600);
     expect(store.size).toBeLessThanOrEqual(300);
   });
+
+  it('never holds more than maxKeys and keeps a hot key while cold keys come and go', async () => {
+    const store = memoryStore({ maxKeys: 100 });
+    for (let i = 0; i < 1_000; i += 1) {
+      await store.incr('risk:fail:hot', 600);
+      await store.windowHit('rl:hot', Date.now(), 60_000, 1_000_000);
+      await store.set(`cold${i}`, 'v', 600);
+      expect(store.size).toBeLessThanOrEqual(100);
+    }
+    expect(store.size).toBe(100);
+    expect(await store.get('risk:fail:hot')).toBe('1000');
+    expect((await store.windowCount('rl:hot', 0)) > 0).toBe(true);
+    // The oldest written cold keys went, the newest stayed.
+    expect(await store.get('cold0')).toBeNull();
+    expect(await store.get('cold999')).toBe('v');
+  });
+
+  it('sweeps expired entries without a full scan on every write', async () => {
+    let now = 1_000_000;
+    const store = memoryStore({ clock: () => now, maxKeys: 10_000 });
+    for (let i = 0; i < 500; i += 1) await store.set(`old${i}`, 'v', 1);
+    now += 5_000;
+    for (let i = 0; i < 1_100; i += 1) await store.set(`new${i}`, 'v', 600);
+    expect(store.size).toBe(1_100);
+  });
+
+  it('keeps the cost of a write flat when the store is full', async () => {
+    const perWrite = async (maxKeys: number): Promise<number> => {
+      const store = memoryStore({ maxKeys });
+      for (let i = 0; i < maxKeys; i += 1) await store.set(`fill${i}`, 'v', 600);
+      const writes = 5_000;
+      const start = performance.now();
+      for (let i = 0; i < writes; i += 1) await store.set(`more${i}`, 'v', 600);
+      return (performance.now() - start) / writes;
+    };
+    await perWrite(1_000); // warm up
+    const small = await perWrite(1_000);
+    const large = await perWrite(100_000);
+    // A full purge on every write would make the large store roughly 100 times slower.
+    expect(large).toBeLessThan(small * 15 + 0.05);
+  });
 });
 
 // Redis through ioredis-mock (always) and a real server when REDIS_URL is set.

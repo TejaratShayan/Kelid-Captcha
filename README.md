@@ -593,6 +593,8 @@ if (!result.allowed) res.set('Retry-After', String(result.retryAfterSeconds)).se
 ```
 
 Refused events are not counted, so a client that keeps hammering does not extend its own lock-out.
+This holds per rule: `consumeAll` consumes the pairs in order and stops at the first refusal, so the
+rules before the refusing one have already counted the event (the store cannot undo a count).
 Keys are hashed before they are stored. Hooks: `onError` receives store errors; the gate exposes its
 limiter as `gate.limiter`. `ipPrefix(address)` and `dimensionKeys({ ip, device, account })` help to
 build keys per address, network, device and account.

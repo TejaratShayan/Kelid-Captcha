@@ -506,6 +506,34 @@ describe('<kelid-captcha>', () => {
     expect(verdict.ok).toBe(true);
   });
 
+  it('goes back to the visual puzzle when the accessible challenge cannot be loaded', async () => {
+    // The server has the accessible mode disabled, so the request is refused with 400.
+    const srv = server();
+    srv.forced.type = 'rotate';
+    const element = await mount(srv, { accessible: '' });
+    await settle(() => q(element, '[data-testid="puzzle-rotate"]') !== null);
+    const toggle = q(element, '[data-testid="kelid-accessible-toggle"]') as HTMLButtonElement;
+    toggle.click();
+    await settle(() => q(element, '[data-testid="kelid-error"]')?.hasAttribute('hidden') === false);
+
+    // The error is announced (role alert) and the mode is the one the user came from.
+    const error = q(element, '[data-testid="kelid-error"]') as HTMLElement;
+    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.textContent).not.toBe('');
+    expect(toggle.textContent).toBe(element.messages.accessible.toggle);
+
+    // Retry asks for a visual puzzle again and gets one.
+    const before = srv.requests.length;
+    (q(element, '[data-testid="kelid-refresh"]') as HTMLButtonElement).click();
+    await settle(() => q(element, '[data-testid="puzzle-rotate"]') !== null);
+    expect(
+      srv.requests
+        .slice(before)
+        .some((body) => (body as { accessible?: boolean }).accessible === true),
+    ).toBe(false);
+    expect(element.challenge?.accessible).not.toBe(true);
+  });
+
   it('mounts and solves the new ring and scale puzzle views end-to-end', async () => {
     // 1. Ring puzzle (shownAngle = 120 -> 16 clicks of +15° = 240° -> 120 + 240 = 360°).
     const srv = server();

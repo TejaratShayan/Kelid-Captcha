@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { humanDrag, humanTaps, linearScript } from './trace-fixtures.js';
-import { checkTrace } from '../src/puzzle/trace-check.js';
+import { checkTrace, TRACE_LIMITS } from '../src/puzzle/trace-check.js';
 
 /** The piece rests at (6, 206) and is dropped at (x, y); a hand holds it near its middle. */
 const PIECE = { size: 70, startX: 6, startY: 206 };
@@ -276,5 +276,27 @@ describe('trace check hardening', () => {
       };
     });
     expect(slider(forged)).toBeNull();
+  });
+});
+
+describe('empty traces with the minimum sample limits set to 0', () => {
+  it('report too-few-samples instead of throwing', () => {
+    const limits = { ...TRACE_LIMITS, minDragSamples: 0, minKeySamples: 0, minCheckboxSamples: 0 };
+    const empty = [] as const;
+    expect(checkTrace({ type: 'rotate', input: 'pointer', trace: empty, angle: 0 }, limits)).toBe(
+      'too-few-samples',
+    );
+    expect(checkTrace({ type: 'slider', input: 'pointer', trace: empty, x: 1, y: 1 }, limits)).toBe(
+      'too-few-samples',
+    );
+    expect(checkTrace({ type: 'rotate', input: 'keyboard', trace: empty, angle: 0 }, limits)).toBe(
+      'too-few-samples',
+    );
+    expect(
+      checkTrace(
+        { type: 'checkbox', input: 'pointer', trace: empty, click: { x: 1, y: 1 }, elapsedMs: 500 },
+        limits,
+      ),
+    ).toBe('too-few-samples');
   });
 });

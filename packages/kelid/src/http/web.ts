@@ -4,6 +4,7 @@ import type { ClientSignals, RiskKeys } from '../risk.js';
 import {
   type ChallengeHandlerOptions,
   errorResponse,
+  forwardedClientIp,
   handleChallengeRequest,
   type HandlerResponse,
   parseSignals,
@@ -57,9 +58,8 @@ function webIp(
 ): string {
   if (options.ip !== undefined) return options.ip(request);
   if (options.trustProxy === true) {
-    const forwarded = request.headers.get('x-forwarded-for');
-    const last = forwarded?.split(',').at(-1)?.trim();
-    if (last !== undefined && last !== '') return last;
+    const forwarded = forwardedClientIp(request.headers.get('x-forwarded-for') ?? undefined);
+    if (forwarded !== undefined) return forwarded;
   }
   return 'unknown';
 }
